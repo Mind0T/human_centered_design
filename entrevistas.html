@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>HCD Kit · Entrevistas &amp; Journey Map</title>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png">
+<link rel="shortcut icon" href="favicon.ico">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="description" content="Herramienta colaborativa para vaciar entrevistas de usuario y construir el user journey map en equipo: registra cada entrevista por fases (doing, saying, feeling) y la plataforma arma la curva emocional, las oportunidades y una persona. Se sincroniza con Google Sheets. HCD Kit." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800;900&family=Overpass:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --navy-900:#071428;--navy-800:#0a1a33;--navy-700:#0d2244;--navy-600:#102a55;
+    --royal:#1e52c8;--royal-bright:#2a66e6;--blue-soft:#4e8fe6;--blue-pale:#9cc1f2;
+    --lime:#d7e64b;--white:#f4f8ff;--mute:#a9bbd6;--line:rgba(156,193,242,.16);
+    --card:rgba(18,38,74,.6);--ok:#4ccb8f;--warn:#f2c14e;--crit:#ef6a5a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:"Overpass",system-ui,sans-serif;background:var(--navy-900);color:var(--white);line-height:1.55;-webkit-font-smoothing:antialiased;overflow:hidden}
+  h1,h2,h3,h4,h5{font-family:"Archivo",sans-serif;letter-spacing:-.01em}
+  a{color:var(--blue-soft)}
+  .deck{position:fixed;inset:0;background:radial-gradient(1200px 760px at 82% 12%, rgba(30,82,200,.32), transparent 60%),radial-gradient(900px 640px at 6% 96%, rgba(20,50,130,.3), transparent 60%),linear-gradient(180deg,var(--navy-800),var(--navy-900))}
+  .slide{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-start;padding:clamp(66px,9vh,90px) clamp(22px,6vw,80px) clamp(84px,12vh,104px);opacity:0;visibility:hidden;transform:scale(.985);transition:opacity .45s ease,transform .55s cubic-bezier(.2,.7,.2,1),visibility .45s;overflow-y:auto}
+  .slide.active{opacity:1;visibility:visible;transform:none;z-index:2}
+  .sin{width:100%;max-width:1060px;margin:auto}
+  .rings{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+  .rings span{position:absolute;border-radius:50%;border:1px solid rgba(120,160,230,.10)}
+  .r{opacity:0;transform:translateY(22px);transition:opacity .55s cubic-bezier(.2,.7,.2,1),transform .55s cubic-bezier(.2,.7,.2,1)}
+  .slide.active .r{opacity:1;transform:none;transition-delay:var(--d,0s)}
+  .eyebrow{font-family:"Archivo";font-weight:800;text-transform:uppercase;letter-spacing:.14em;font-size:clamp(.66rem,1.1vw,.76rem);color:var(--lime);display:inline-flex;align-items:center;gap:10px}
+  .eyebrow::before{content:"";width:26px;height:2px;background:var(--lime);display:inline-block}
+  h2.title{font-size:clamp(1.6rem,4vw,2.9rem);font-weight:900;line-height:1.03;margin:8px 0 12px}
+  .sub{color:var(--mute);font-size:clamp(.96rem,1.6vw,1.1rem);max-width:74ch}
+  .sub b{color:var(--white)}
+  .hl{color:var(--lime)} em{color:var(--blue-soft);font-style:normal}
+  .callout{margin-top:16px;background:rgba(215,230,75,.08);border-left:3px solid var(--lime);border-radius:0 12px 12px 0;padding:13px 17px;color:var(--mute);font-size:.95rem}
+  .callout b{color:var(--lime)}
+  .banner{display:flex;gap:12px;align-items:flex-start;background:rgba(78,143,230,.1);border:1px solid rgba(78,143,230,.3);border-radius:14px;padding:15px 18px;margin-top:16px;font-size:.95rem;color:var(--white)}
+  .banner b{color:var(--blue-pale)}
+  .needname{background:rgba(242,193,78,.1);border:1px solid rgba(242,193,78,.35);border-radius:12px;padding:14px 16px;color:var(--white);font-size:.92rem}
+  .needname b{color:var(--warn)}
+
+  .btn{cursor:pointer;font-family:"Archivo";font-weight:800;font-size:.85rem;border-radius:11px;padding:11px 17px;border:1px solid var(--line);background:rgba(10,26,51,.6);color:var(--white);transition:.2s;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+  .btn:hover{border-color:var(--lime);color:var(--lime)}
+  .btn.prime{background:var(--lime);color:#071428;border-color:var(--lime)}
+  .btn.prime:hover{color:#071428;filter:brightness(1.05)}
+  .btn.ghost{background:transparent}
+  .btn.sm{padding:7px 12px;font-size:.78rem}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+
+  .brandmark{display:flex;align-items:center;gap:14px;margin-bottom:26px}
+  .brandmark img{height:46px;width:auto;display:block;filter:drop-shadow(0 3px 10px rgba(0,0,0,.5))}
+  .brandmark small{display:block;font-size:.6rem;letter-spacing:.3em;color:var(--mute);font-weight:700;font-family:"Archivo"}
+  .brandmark b{font-size:1rem;letter-spacing:.04em;font-family:"Archivo";font-weight:900;text-transform:uppercase}
+  .hero h1{font-weight:900;font-size:clamp(2.2rem,6.4vw,4.4rem);line-height:.98;margin:12px 0 18px}
+  .hero h1 .stroke{color:transparent;-webkit-text-stroke:2px var(--blue-soft)}
+  .hero .lead{color:var(--blue-pale);font-size:clamp(1rem,1.9vw,1.25rem);max-width:62ch}
+
+  .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(14px,2vw,20px)}
+  .card .ic{font-size:1.4rem}
+  .card h4{font-size:clamp(.98rem,1.5vw,1.1rem);font-weight:800;margin:6px 0 6px}
+  .card p{color:var(--mute);font-size:clamp(.86rem,1.3vw,.96rem)}
+  .card p b{color:var(--white)}
+
+  /* form */
+  .fgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:6px}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-family:"Archivo";font-weight:800;font-size:.72rem;letter-spacing:.05em;text-transform:uppercase;color:var(--blue-soft);margin-bottom:6px}
+  input[type=text],textarea,select{width:100%;background:rgba(7,20,40,.55);border:1px solid var(--line);border-radius:10px;color:var(--white);font-family:"Overpass";font-size:.96rem;padding:10px 13px}
+  textarea{min-height:60px;resize:vertical}
+  input:focus,textarea:focus,select:focus{outline:none;border-color:var(--lime)}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .seg button{appearance:none;border:0;background:transparent;color:var(--mute);font-family:"Archivo";font-weight:800;font-size:.82rem;padding:9px 15px;cursor:pointer;transition:.15s}
+  .seg button+button{border-left:1px solid var(--line)}
+  .seg button.on{background:var(--royal);color:#fff}
+
+  .phasecard{background:rgba(7,20,40,.5);border:1px solid var(--line);border-radius:14px;padding:14px 15px;margin-bottom:11px;border-left:3px solid var(--pc,var(--blue-soft))}
+  .phasecard .ph-h{display:flex;align-items:center;gap:10px;margin-bottom:9px;flex-wrap:wrap}
+  .phasecard .ph-name{font-family:"Archivo";font-weight:900;font-size:1rem}
+  .phasecard .ph-h input{flex:1;min-width:120px}
+  .phasecard .delp{margin-left:auto;background:transparent;border:none;color:var(--mute);cursor:pointer;font-size:.95rem;opacity:.6}
+  .phasecard .delp:hover{color:var(--crit);opacity:1}
+  .emorow{display:flex;gap:7px;align-items:center;margin-top:8px;flex-wrap:wrap}
+  .emorow .el{font-family:"Archivo";font-weight:800;font-size:.72rem;color:var(--mute);margin-right:4px}
+  .emo{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:rgba(7,20,40,.6);cursor:pointer;font-size:1.2rem;transition:.15s;display:flex;align-items:center;justify-content:center}
+  .emo:hover{border-color:var(--blue-soft)}
+  .emo.on{border-color:var(--lime);background:rgba(215,230,75,.14);transform:scale(1.08)}
+
+  /* list */
+  .ilist{display:flex;flex-direction:column;gap:11px;margin-top:8px}
+  .icard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+  .icard .it-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .icard .it-name{font-family:"Archivo";font-weight:900;font-size:1.05rem}
+  .icard .tagp{font-family:"Archivo";font-weight:800;font-size:.66rem;letter-spacing:.05em;text-transform:uppercase;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--blue-pale)}
+  .icard .tagp.gen{color:var(--blue-soft);border-color:rgba(78,143,230,.5)}
+  .icard .tagp.eval{color:var(--lime);border-color:rgba(215,230,75,.5)}
+  .icard .au{font-size:.74rem;color:var(--mute);margin-left:auto}
+  .icard .quote{color:var(--blue-pale);font-style:italic;margin:9px 0;font-size:.95rem}
+  .icard .mini{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+  .icard .mchip{font-size:.74rem;color:var(--mute);background:rgba(7,20,40,.5);border:1px solid var(--line);border-radius:999px;padding:4px 10px;display:inline-flex;gap:6px;align-items:center}
+  .icard .acts{display:flex;gap:8px;margin-top:11px}
+  .empty{color:var(--mute);opacity:.6;font-style:italic;padding:12px 2px}
+
+  /* journey */
+  .jwrap{margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;overflow-x:auto}
+  .jwrap svg{display:block;width:100%;min-width:640px;height:auto}
+  .jtable{width:100%;border-collapse:collapse;margin-top:14px;font-size:.88rem;min-width:640px}
+  .jtable th,.jtable td{text-align:left;padding:10px 12px;border:1px solid var(--line);vertical-align:top}
+  .jtable th{font-family:"Archivo";font-weight:800;color:var(--navy-900);background:var(--blue-pale);font-size:.72rem;letter-spacing:.04em;text-transform:uppercase}
+  .jtable td{color:var(--mute)} .jtable td b{color:var(--white)}
+  .jtable .rowlbl{font-family:"Archivo";font-weight:800;color:var(--white);background:rgba(10,26,51,.6);white-space:nowrap}
+  .jtable .opp{color:var(--lime)}
+  .jscroll-hint{color:var(--mute);font-size:.76rem;margin-top:8px;opacity:.7}
+  .statrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 15px}
+  .stat b{font-family:"Archivo";font-weight:900;color:var(--lime);font-size:1.3rem;display:block}
+  .stat span{color:var(--mute);font-size:.78rem}
+
+  /* persona synth */
+  .povbox{background:linear-gradient(135deg,rgba(30,82,200,.26),var(--navy-700));border:1px solid var(--line);border-radius:16px;padding:clamp(16px,2.4vw,24px);margin-top:14px}
+  .pfield{margin-bottom:12px}
+  .pfield label{display:block;font-family:"Archivo";font-weight:800;font-size:.72rem;letter-spacing:.05em;text-transform:uppercase;color:var(--blue-soft);margin-bottom:6px}
+
+  /* chrome */
+  .prog{position:fixed;top:0;left:0;height:3px;background:var(--lime);width:0;z-index:40;transition:width .4s ease;box-shadow:0 0 12px rgba(215,230,75,.5)}
+  .tbar{position:fixed;top:0;left:0;right:0;z-index:35;background:rgba(7,20,40,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .tin{padding:9px 16px;display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none}
+  .tin::-webkit-scrollbar{display:none}
+  .tchip{flex:0 0 auto;font-family:"Archivo";font-weight:800;font-size:.72rem;color:var(--mute);background:transparent;cursor:pointer;padding:7px 11px;border-radius:999px;border:1px solid var(--line);white-space:nowrap;transition:.2s}
+  .tchip:hover{color:var(--white);border-color:var(--blue-soft)}
+  .tchip.on{color:#071428;background:var(--lime);border-color:var(--lime)}
+  .tin .sp{flex:1 0 8px}
+  .srcpill{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;font-family:"Archivo";font-weight:800;font-size:.72rem;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:6px 11px;white-space:nowrap}
+  .srcpill .dot{width:8px;height:8px;border-radius:50%;background:#7f8ca3}
+  .srcpill .dot.ok{background:var(--ok);box-shadow:0 0 8px rgba(76,203,143,.6)} .srcpill .dot.loc{background:var(--warn)}
+  .hud{position:fixed;bottom:18px;right:20px;display:flex;align-items:center;gap:10px;z-index:30}
+  .hud button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(10,26,51,.85);color:var(--white);cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .hud button:hover{border-color:var(--lime);color:var(--lime)}
+  .hud button:disabled{opacity:.3;cursor:default}
+  .counter{font-family:"Archivo";font-weight:800;font-size:.82rem;color:var(--mute);letter-spacing:.08em;padding:0 6px;min-width:62px;text-align:center}
+  .counter b{color:var(--lime)}
+  .toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%) translateY(20px);background:var(--lime);color:#071428;font-family:"Archivo";font-weight:800;font-size:.86rem;padding:11px 18px;border-radius:12px;opacity:0;transition:.3s;z-index:70;pointer-events:none}
+  .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  @media(max-width:900px){
+    .g3{grid-template-columns:1fr}
+    .fgrid{grid-template-columns:1fr}
+    .slide{padding:62px 16px 88px}
+  }
+</style>
+</head>
+<body>
+<div class="prog" id="prog"></div>
+<nav class="tbar"><div class="tin" id="tin">
+  <button type="button" class="tchip" data-goto="portada">Inicio</button>
+  <button type="button" class="tchip" data-goto="s-como">Cómo</button>
+  <button type="button" class="tchip" data-goto="s-config">Fases</button>
+  <button type="button" class="tchip" data-goto="s-captura">Vaciar</button>
+  <button type="button" class="tchip" data-goto="s-lista">Entrevistas</button>
+  <button type="button" class="tchip" data-goto="s-journey">Journey map</button>
+  <button type="button" class="tchip" data-goto="s-persona">Persona</button>
+  <span class="sp"></span>
+  <span class="srcpill" id="srcPill"><i class="dot"></i><span id="srcTxt">Local</span></span>
+</div></nav>
+
+<div class="deck" id="deck">
+
+<!-- PORTADA -->
+<section class="slide active" id="portada">
+  <div class="rings"><span style="width:620px;height:620px;top:-120px;right:-160px"></span><span style="width:940px;height:940px;top:-260px;right:-320px"></span></div>
+  <div class="sin hero" style="position:relative;z-index:1">
+    <div class="brandmark r"><img src="assets/img/logo.png" alt="Logo"><span><small>HCD Kit · Investigación de usuarios</small><b>Entrevistas &amp; Journey Map</b></span></div>
+    <div class="eyebrow r" style="--d:.1s">De la escucha a la decisión</div>
+    <h1 class="r" style="--d:.2s">Entrevistas<br><span class="stroke">&amp; Journey Map</span></h1>
+    <p class="lead r" style="--d:.3s">Vacía cada entrevista por fases — qué <b style="color:var(--white)">hace</b>, qué <b style="color:var(--white)">dice</b> y cómo se <b style="color:var(--white)">siente</b> la persona — y la plataforma arma el <b style="color:var(--white)">user journey map</b> del equipo con su curva emocional y sus oportunidades. Se guarda solo y se sincroniza.</p>
+    <div class="banner r" style="--d:.38s">🎓 <div>¿Primera vez con investigación de usuarios? Repasa primero la lección <a href="investigacion-usuarios.html">Investigación de usuarios</a>. Aquí la pones en práctica con datos reales.</div></div>
+    <div class="btnrow r" style="--d:.46s"><button type="button" class="btn prime" data-goto="s-como">Empezar →</button><a class="btn" href="index.html">← HCD Kit</a></div>
+  </div>
+</section>
+
+<!-- CÓMO -->
+<section class="slide" id="s-como">
+  <div class="sin">
+    <div class="eyebrow r">Cómo funciona</div>
+    <h2 class="title r" style="--d:.08s">Tres movimientos</h2>
+    <div class="g3">
+      <div class="card r" style="--d:.15s"><div class="ic">① 🎙️</div><h4>Vaciar</h4><p>Después de cada entrevista, registras al participante y, por cada <b>fase</b> de su recorrido, qué hizo, qué dijo y qué emoción sintió.</p></div>
+      <div class="card r" style="--d:.22s"><div class="ic">② 🗺️</div><h4>Ver el journey</h4><p>La plataforma <b>promedia</b> las emociones de todas las entrevistas y dibuja la curva del recorrido, fase por fase, con las oportunidades.</p></div>
+      <div class="card r" style="--d:.29s"><div class="ic">③ 🧍</div><h4>Sintetizar</h4><p>De lo capturado armas una <b>persona</b> del equipo: metas, frustraciones y una cita que la represente.</p></div>
+    </div>
+    <div id="syncbar" class="r" style="--d:.36s;margin-top:18px"></div>
+    <p class="sub r" style="--d:.42s;margin-top:10px;font-size:.92rem">Pon <b>tu nombre</b> y conéctate (⚙️) para trabajar en vivo con tu equipo. Cada entrevista queda firmada por quien la vacía.</p>
+    <div class="btnrow r" style="--d:.48s"><button type="button" class="btn prime" data-goto="s-config">Siguiente →</button></div>
+  </div>
+</section>
+
+<!-- CONFIG FASES -->
+<section class="slide" id="s-config">
+  <div class="sin">
+    <div class="eyebrow r">Antes de vaciar · se comparte</div>
+    <h2 class="title r" style="--d:.08s">Define las fases del recorrido</h2>
+    <p class="sub r" style="--d:.12s">Un journey map se organiza en <b>fases</b> (las etapas por las que pasa la persona). Define aquí las de tu proyecto; todas las entrevistas usarán estas mismas fases para poder compararse. Cámbialas cuando quieras.</p>
+    <div class="field r" style="--d:.18s;margin-top:16px">
+      <label>Pregunta / foco de la investigación (editable · se comparte)</label>
+      <input type="text" id="researchQ" placeholder="Ej.: ¿Cómo es la experiencia de compra online de principio a fin?">
+    </div>
+    <label class="eyebrow r" style="--d:.2s;display:block;margin:10px 0 8px">Fases del journey</label>
+    <div id="phaseConfig" class="r" style="--d:.24s"></div>
+    <div class="btnrow r" style="--d:.3s">
+      <button type="button" class="btn sm" id="addPhase">+ Agregar fase</button>
+      <button type="button" class="btn sm ghost" id="resetPhases">Usar fases de ejemplo</button>
+    </div>
+    <div class="callout r" style="--d:.36s"><b>Ejemplo (compra online):</b> Motivación · Búsqueda · Evaluación · Pago · Prueba en casa · Devolución. Cada fase será una columna del journey.</div>
+    <div class="btnrow r" style="--d:.42s"><button type="button" class="btn prime" data-goto="s-captura">Ir a vaciar →</button></div>
+  </div>
+</section>
+
+<!-- CAPTURA -->
+<section class="slide" id="s-captura">
+  <div class="sin">
+    <div class="eyebrow r">① Vaciar una entrevista</div>
+    <h2 class="title r" style="--d:.06s" id="captureTitle">Nueva entrevista</h2>
+    <p class="sub r" style="--d:.1s">Captura a la persona y, por cada fase, lo que observaste. La emoción (😍→😭) es la que dibuja la curva. Deja en blanco las fases que no apliquen.</p>
+    <div id="capNeedName" class="needname r" style="--d:.12s;display:none;margin-top:14px"></div>
+
+    <div class="fgrid r" style="--d:.16s" style2>
+      <div class="field"><label>Participante (nombre o código)</label><input type="text" id="fParticipant" placeholder="Ej.: P1 · Henry, 36"></div>
+      <div class="field"><label>Segmento / perfil</label><input type="text" id="fSegment" placeholder="Ej.: comprador online, digital native"></div>
+    </div>
+    <div class="fgrid r" style="--d:.2s">
+      <div class="field"><label>Tipo de research</label>
+        <div class="seg" id="fType"><button type="button" data-t="gen" class="on">Generativa</button><button type="button" data-t="eval">Evaluativa</button></div>
+      </div>
+      <div class="field"><label>Cita destacada (en sus palabras)</label><input type="text" id="fQuote" placeholder="“Compro por impulso si me gusta el empaque…”"></div>
+    </div>
+
+    <label class="eyebrow r" style="--d:.24s;display:block;margin:6px 0 8px">El recorrido, fase por fase</label>
+    <div id="capPhases" class="r" style="--d:.26s"></div>
+
+    <div class="field r" style="--d:.3s;margin-top:4px"><label>Oportunidades / notas generales (opcional)</label><textarea id="fOpp" placeholder="¿Dónde podríamos mejorar su experiencia?"></textarea></div>
+
+    <div class="btnrow r" style="--d:.34s">
+      <button type="button" class="btn prime" id="btnSave">Guardar entrevista</button>
+      <button type="button" class="btn ghost" id="btnClear">Limpiar</button>
+      <button type="button" class="btn ghost" id="btnSeed">Cargar ejemplo</button>
+      <button type="button" class="btn" data-goto="s-lista">Ver entrevistas →</button>
+    </div>
+  </div>
+</section>
+
+<!-- LISTA -->
+<section class="slide" id="s-lista">
+  <div class="sin">
+    <div class="eyebrow r">Las entrevistas del equipo</div>
+    <h2 class="title r" style="--d:.06s">Entrevistas capturadas</h2>
+    <p class="sub r" style="--d:.1s">Todo lo que el equipo ha vaciado. De aquí sale el journey map. <span id="countLine" class="hl"></span></p>
+    <div class="statrow r" style="--d:.14s" id="statRow"></div>
+    <div class="ilist r" style="--d:.18s" id="ilist"></div>
+    <div class="btnrow r" style="--d:.22s"><button type="button" class="btn" data-goto="s-captura">+ Nueva entrevista</button><button type="button" class="btn prime" data-goto="s-journey">Ver journey map →</button></div>
+  </div>
+</section>
+
+<!-- JOURNEY -->
+<section class="slide" id="s-journey">
+  <div class="sin">
+    <div class="eyebrow r">② El recorrido del usuario</div>
+    <h2 class="title r" style="--d:.06s">User journey map</h2>
+    <p class="sub r" style="--d:.1s">La curva es el <b>promedio emocional</b> de todas las entrevistas en cada fase. Donde baja, hay una oportunidad de diseño. Debajo, lo que la gente hace, dice y las oportunidades por fase.</p>
+    <div class="jwrap r" style="--d:.16s" id="journeyChart"></div>
+    <p class="jscroll-hint">En móvil, desliza la tabla a los lados para ver todas las fases.</p>
+    <div class="jwrap r" style="--d:.2s;padding:0;border:none;background:none"><table class="jtable" id="journeyTable"></table></div>
+    <div class="btnrow r" style="--d:.24s"><button type="button" class="btn" data-goto="s-lista">← Entrevistas</button><button type="button" class="btn prime" data-goto="s-persona">Armar la persona →</button><a class="btn ghost" href="empatia.html">🧠 Mapa de empatía</a></div>
+  </div>
+</section>
+
+<!-- PERSONA -->
+<section class="slide" id="s-persona">
+  <div class="sin">
+    <div class="eyebrow r">③ Sintetizar</div>
+    <h2 class="title r" style="--d:.06s">La persona del equipo</h2>
+    <p class="sub r" style="--d:.1s">De todo lo escuchado, destila un arquetipo. La herramienta propone un borrador desde tus entrevistas; edítalo hasta que suene real.</p>
+    <div class="povbox r" style="--d:.16s">
+      <div class="fgrid">
+        <div class="pfield"><label>Nombre y perfil</label><input type="text" id="pName" placeholder="Henry · 36 · comprador impulsivo"></div>
+        <div class="pfield"><label>Cita que la define</label><input type="text" id="pQuote" placeholder="“Compro por impulso si me gusta cómo está presentado.”"></div>
+      </div>
+      <div class="pfield"><label>Metas</label><textarea id="pGoals" placeholder="¿Qué quiere lograr?"></textarea></div>
+      <div class="pfield"><label>Frustraciones / dolores</label><textarea id="pPains" placeholder="¿Qué le estorba hoy?"></textarea></div>
+      <div class="btnrow" style="margin-top:4px"><button type="button" class="btn" id="pSeed">✨ Proponer desde las entrevistas</button></div>
+    </div>
+    <div class="btnrow r" style="--d:.24s">
+      <a class="btn prime" href="empatia.html">Continuar: Mapa de empatía →</a>
+      <a class="btn" href="aterrizar.html">🧭 Aterrizar el reto</a>
+      <a class="btn ghost" href="index.html">🏠 HCD Kit</a>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<div class="hud">
+  <button id="prev" aria-label="Anterior"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <span class="counter"><b id="cur">01</b> / <span id="total">00</span></span>
+  <button id="next" aria-label="Siguiente"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button id="fs" aria-label="Pantalla completa"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 9V5a1 1 0 011-1h4M20 9V5a1 1 0 00-1-1h-4M4 15v4a1 1 0 001 1h4M20 15v4a1 1 0 01-1 1h-4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="sync.js"></script>
+<script>
+/* ===================== CONFIG ===================== */
+var TOOL='entrevistas';         // registros de entrevista (op:add, zone:'entrevista')
+var KVTOOL='entrevistas';       // claves compartidas (fases, pregunta, persona)
+var PP='~~';
+var EMOS=[{v:1,e:'😭'},{v:2,e:'😟'},{v:3,e:'😐'},{v:4,e:'🙂'},{v:5,e:'😍'}];
+var DEFAULT_PHASES=['Motivación','Búsqueda','Evaluación','Pago','Prueba en casa','Devolución'];
+
+/* ===================== UTILS ===================== */
+function $(s,r){return (r||document).querySelector(s);} function $$(s,r){return [].slice.call((r||document).querySelectorAll(s));}
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+function lget(k,d){ try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d} }
+function lset(k,v){ try{localStorage.setItem(k,JSON.stringify(v))}catch(e){} }
+function uid(){ return 'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+var toastT; function toast(m){ var t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(function(){t.classList.remove('on')},1700); }
+function connected(){ return window.Sync && Sync.isConnected(); }
+function me(){ return (window.Sync&&Sync.getName)?Sync.getName():''; }
+function hasName(){ return !!(me()&&me().trim()); }
+function emoFor(v){ for(var i=0;i<EMOS.length;i++) if(EMOS[i].v===Math.round(v)) return EMOS[i].e; return '😐'; }
+
+/* ===================== ESTADO ===================== */
+var LS_REC='entr_recs', LS_KV='entr_kv';
+var CUR={recs:[],kv:{}};        // recs: [{id,author,data:{...}}] ; kv:{key:value}
+var editingId=null, draftType='gen', draftEmo={};
+
+function setSrc(kind){ var p=$('#srcPill'); p.querySelector('.dot').className='dot'+(kind==='ok'?' ok':kind==='loc'?' loc':''); $('#srcTxt').textContent=kind==='ok'?'Equipo':'Este dispositivo'; }
+
+function refresh(){
+  if(connected()){
+    setSrc('ok');
+    Sync.read(TOOL).then(function(j){
+      if(!j||!j.ok||!j.rows){ return; }
+      var recs=[], kv={};
+      j.rows.forEach(function(r){
+        if(r.key){ kv[String(r.key)]=(r.value==null?'':String(r.value)); }
+        else if(r.id && String(r.zone)==='entrevista'){
+          var d={}; try{ d=JSON.parse(r.value||'{}'); }catch(e){}
+          recs.push({id:String(r.id),author:String(r.author||''),data:d});
+        }
+      });
+      CUR.recs=recs; CUR.kv=kv; renderAll();
+    }).catch(function(){ loadLocal(); });
+  } else { loadLocal(); }
+}
+function loadLocal(){ setSrc('loc'); CUR.recs=lget(LS_REC,[]); CUR.kv=lget(LS_KV,{}); renderAll(); }
+function saveLocal(){ lset(LS_REC,CUR.recs); lset(LS_KV,CUR.kv); }
+
+function setKV(key,value){
+  CUR.kv[key]=value;
+  if(connected()){ Sync.post({op:'set',tool:KVTOOL,key:key,value:value}).catch(function(){}); }
+  else { saveLocal(); }
+}
+function addRecord(data){
+  var id=uid(), author=me()||'yo';
+  if(connected()){
+    Sync.post({op:'add',tool:TOOL,id:id,zone:'entrevista',value:JSON.stringify(data)}).then(function(){ refresh(); }).catch(function(){});
+  } else { CUR.recs.push({id:id,author:author,data:data}); saveLocal(); renderAll(); }
+}
+function updateRecord(id,data){
+  if(connected()){
+    Sync.post({op:'del',id:id}).then(function(){
+      return Sync.post({op:'add',tool:TOOL,id:id,zone:'entrevista',value:JSON.stringify(data)});
+    }).then(refresh).catch(function(){});
+  } else {
+    CUR.recs=CUR.recs.map(function(r){ return r.id===id?{id:id,author:r.author,data:data}:r; }); saveLocal(); renderAll();
+  }
+}
+function delRecord(id){
+  if(connected()){ Sync.post({op:'del',id:id}).then(refresh).catch(function(){}); }
+  else { CUR.recs=CUR.recs.filter(function(r){return r.id!==id;}); saveLocal(); renderAll(); }
+}
+
+/* ===================== FASES ===================== */
+function phases(){
+  var raw=CUR.kv['phases'];
+  if(raw){ try{ var a=JSON.parse(raw); if(a&&a.length) return a; }catch(e){} }
+  return DEFAULT_PHASES.slice();
+}
+function setPhases(arr){ setKV('phases', JSON.stringify(arr)); renderAll(); }
+
+function renderPhaseConfig(){
+  var host=$('#phaseConfig'); if(!host) return;
+  var ps=phases();
+  host.innerHTML=ps.map(function(p,i){
+    return '<div class="phasecard" style="--pc:var(--blue-soft)"><div class="ph-h">'+
+      '<span class="ph-name">'+(i+1)+'</span>'+
+      '<input type="text" data-pi="'+i+'" value="'+esc(p)+'" placeholder="Nombre de la fase">'+
+      '<button type="button" class="delp" data-dp="'+i+'" title="Quitar fase">✕</button>'+
+      '</div></div>';
+  }).join('') || '<div class="empty">Sin fases. Agrega la primera o usa el ejemplo.</div>';
+  $$('input[data-pi]',host).forEach(function(inp){
+    inp.addEventListener('change',function(){ var a=phases(); a[+inp.getAttribute('data-pi')]=inp.value.trim()||('Fase '+(+inp.getAttribute('data-pi')+1)); setPhases(a); });
+  });
+  $$('[data-dp]',host).forEach(function(b){
+    b.addEventListener('click',function(){ var a=phases(); a.splice(+b.getAttribute('data-dp'),1); setPhases(a); });
+  });
+  var rq=$('#researchQ'); if(rq && document.activeElement!==rq) rq.value=CUR.kv['researchQ']||'';
+}
+
+/* ===================== CAPTURA ===================== */
+function renderCapturePhases(){
+  var host=$('#capPhases'); if(!host) return;
+  var ps=phases();
+  host.innerHTML=ps.map(function(p,i){
+    var cur=draftEmo[i]||0;
+    var emos=EMOS.map(function(x){ return '<button type="button" class="emo'+(cur===x.v?' on':'')+'" data-emo="'+i+'" data-v="'+x.v+'">'+x.e+'</button>'; }).join('');
+    return '<div class="phasecard" style="--pc:var(--lime)"><div class="ph-h"><span class="ph-name">'+esc(p)+'</span></div>'+
+      '<div class="field" style="margin-bottom:8px"><label>Qué hace (doing)</label><input type="text" data-doing="'+i+'" placeholder="Acción en esta fase"></div>'+
+      '<div class="field" style="margin-bottom:8px"><label>Qué dice (saying)</label><input type="text" data-saying="'+i+'" placeholder="Cita textual"></div>'+
+      '<div class="emorow"><span class="el">Cómo se siente:</span>'+emos+'</div></div>';
+  }).join('');
+  $$('[data-emo]',host).forEach(function(b){
+    b.addEventListener('click',function(){
+      var i=+b.getAttribute('data-emo'), v=+b.getAttribute('data-v');
+      draftEmo[i]=(draftEmo[i]===v)?0:v; renderCapturePhases();
+    });
+  });
+}
+function readDraft(){
+  var ps=phases(), fases=[];
+  ps.forEach(function(p,i){
+    var d=$('[data-doing="'+i+'"]'), s=$('[data-saying="'+i+'"]');
+    fases.push({phase:p, doing:d?d.value.trim():'', saying:s?s.value.trim():'', feeling:draftEmo[i]||0});
+  });
+  return {
+    participant:$('#fParticipant').value.trim(),
+    segment:$('#fSegment').value.trim(),
+    type:draftType,
+    quote:$('#fQuote').value.trim(),
+    opp:$('#fOpp').value.trim(),
+    phases:fases
+  };
+}
+function clearDraft(){
+  editingId=null; draftType='gen'; draftEmo={};
+  $('#fParticipant').value=''; $('#fSegment').value=''; $('#fQuote').value=''; $('#fOpp').value='';
+  $$('#fType button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-t')==='gen'); });
+  $('#captureTitle').textContent='Nueva entrevista'; $('#btnSave').textContent='Guardar entrevista';
+  renderCapturePhases();
+}
+function loadIntoDraft(rec){
+  editingId=rec.id; var d=rec.data||{};
+  draftType=d.type||'gen'; draftEmo={};
+  $('#fParticipant').value=d.participant||''; $('#fSegment').value=d.segment||''; $('#fQuote').value=d.quote||''; $('#fOpp').value=d.opp||'';
+  $$('#fType button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-t')===draftType); });
+  // match phases by name to current phase config
+  var ps=phases();
+  (d.phases||[]).forEach(function(f){ var i=ps.indexOf(f.phase); if(i>=0 && f.feeling) draftEmo[i]=f.feeling; });
+  $('#captureTitle').textContent='Editar entrevista'; $('#btnSave').textContent='Guardar cambios';
+  renderCapturePhases();
+  // fill doing/saying after render
+  (d.phases||[]).forEach(function(f){ var i=ps.indexOf(f.phase); if(i<0) return;
+    var dd=$('[data-doing="'+i+'"]'), ss=$('[data-saying="'+i+'"]'); if(dd) dd.value=f.doing||''; if(ss) ss.value=f.saying||'';
+  });
+}
+
+/* ===================== LISTA ===================== */
+function renderList(){
+  var host=$('#ilist'); if(!host) return;
+  var cl=$('#countLine'); if(cl) cl.textContent=CUR.recs.length?(CUR.recs.length+' entrevista'+(CUR.recs.length>1?'s':'')):'';
+  renderStats();
+  if(!CUR.recs.length){ host.innerHTML='<div class="empty">Aún no hay entrevistas. Ve a “Vaciar” y captura la primera (o carga un ejemplo).</div>'; return; }
+  host.innerHTML=CUR.recs.map(function(r){
+    var d=r.data||{}, ps=(d.phases||[]).filter(function(f){return f.feeling;});
+    var mini=ps.map(function(f){ return '<span class="mchip">'+esc(f.phase)+' '+emoFor(f.feeling)+'</span>'; }).join('');
+    return '<div class="icard"><div class="it-h"><span class="it-name">'+esc(d.participant||'(sin nombre)')+'</span>'+
+      '<span class="tagp '+(d.type==='eval'?'eval':'gen')+'">'+(d.type==='eval'?'Evaluativa':'Generativa')+'</span>'+
+      (d.segment?'<span class="tagp">'+esc(d.segment)+'</span>':'')+
+      '<span class="au">'+esc(r.author||'')+'</span></div>'+
+      (d.quote?'<div class="quote">“'+esc(d.quote.replace(/^[“"]|[”"]$/g,''))+'”</div>':'')+
+      '<div class="mini">'+(mini||'<span class="mchip">sin emociones</span>')+'</div>'+
+      '<div class="acts"><button type="button" class="btn sm" data-edit="'+r.id+'">Editar</button>'+
+      '<button type="button" class="btn sm ghost" data-del="'+r.id+'">Borrar</button></div></div>';
+  }).join('');
+  $$('[data-edit]',host).forEach(function(b){ b.addEventListener('click',function(){ var r=CUR.recs.filter(function(x){return x.id===b.getAttribute('data-edit');})[0]; if(r){ loadIntoDraft(r); go(idxOf('s-captura')); } }); });
+  $$('[data-del]',host).forEach(function(b){ b.addEventListener('click',function(){ if(confirm('¿Borrar esta entrevista?')) delRecord(b.getAttribute('data-del')); }); });
+}
+function renderStats(){
+  var host=$('#statRow'); if(!host) return;
+  var n=CUR.recs.length;
+  var gen=CUR.recs.filter(function(r){return (r.data||{}).type!=='eval';}).length;
+  var segs={}; CUR.recs.forEach(function(r){ var s=(r.data||{}).segment; if(s) segs[s]=1; });
+  host.innerHTML='<div class="stat"><b>'+n+'</b><span>entrevistas</span></div>'+
+    '<div class="stat"><b>'+gen+' / '+(n-gen)+'</b><span>generativa / evaluativa</span></div>'+
+    '<div class="stat"><b>'+Object.keys(segs).length+'</b><span>segmentos</span></div>'+
+    '<div class="stat"><b>'+phases().length+'</b><span>fases del journey</span></div>';
+}
+
+/* ===================== JOURNEY ===================== */
+function journeyData(){
+  var ps=phases();
+  return ps.map(function(p){
+    var sum=0,cnt=0, doings=[], sayings=[];
+    CUR.recs.forEach(function(r){
+      (r.data.phases||[]).forEach(function(f){
+        if(f.phase!==p) return;
+        if(f.feeling){ sum+=f.feeling; cnt++; }
+        if(f.doing) doings.push(f.doing);
+        if(f.saying) sayings.push(f.saying);
+      });
+    });
+    return {phase:p, avg:cnt?sum/cnt:0, cnt:cnt, doings:doings, sayings:sayings};
+  });
+}
+function renderJourney(){
+  var chart=$('#journeyChart'), tbl=$('#journeyTable'); if(!chart||!tbl) return;
+  var data=journeyData(), n=data.length;
+  var any=CUR.recs.length>0;
+  if(!any || !n){ chart.innerHTML='<div class="empty" style="padding:8px">Captura al menos una entrevista con emociones para ver la curva.</div>'; tbl.innerHTML=''; return; }
+  // SVG curve
+  var W=840,H=230, padL=60,padR=30,padT=30,padB=56;
+  var innerW=W-padL-padR, innerH=H-padT-padB;
+  function xOf(i){ return padL + (n===1? innerW/2 : innerW*i/(n-1)); }
+  function yOf(v){ var vv=v||3; return padT + innerH*(1-(vv-1)/4); } // 1..5 -> bottom..top
+  var pts=data.map(function(d,i){ return {x:xOf(i), y:yOf(d.avg||3), d:d}; });
+  var poly=pts.map(function(p){ return p.x.toFixed(0)+','+p.y.toFixed(0); }).join(' ');
+  var dots=pts.map(function(p){
+    var em=p.d.cnt?emoFor(p.d.avg):'·';
+    return '<circle cx="'+p.x.toFixed(0)+'" cy="'+p.y.toFixed(0)+'" r="6" fill="#d7e64b"/>'+
+      '<text x="'+p.x.toFixed(0)+'" y="'+(p.y-16).toFixed(0)+'" text-anchor="middle" font-size="18">'+em+'</text>';
+  }).join('');
+  var labels=pts.map(function(p){ return '<text x="'+p.x.toFixed(0)+'" y="'+(H-30)+'" text-anchor="middle" font-family="Archivo" font-size="12" font-weight="800" fill="#9cc1f2">'+esc(p.d.phase)+'</text>'+
+     '<text x="'+p.x.toFixed(0)+'" y="'+(H-14)+'" text-anchor="middle" font-family="Overpass" font-size="10" fill="#a9bbd6">'+p.d.cnt+' resp.</text>'; }).join('');
+  // gridlines for emotions
+  var grid=''; for(var g=1;g<=5;g++){ var gy=yOf(g); grid+='<line x1="'+padL+'" y1="'+gy+'" x2="'+(W-padR)+'" y2="'+gy+'" stroke="rgba(156,193,242,.12)" stroke-width="1"/>'+
+    '<text x="'+(padL-10)+'" y="'+(gy+4)+'" text-anchor="end" font-size="13">'+emoFor(g)+'</text>'; }
+  chart.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Curva emocional del journey">'+
+    grid+
+    '<polyline points="'+poly+'" fill="none" stroke="#d7e64b" stroke-width="2.6" stroke-linejoin="round"/>'+
+    dots+labels+'</svg>';
+  // table
+  function cell(arr){ return arr.length? arr.map(function(t){return esc(t);}).join('<br>') : '<span style="opacity:.4">—</span>'; }
+  var head='<tr><th class="rowlbl">Fase</th>'+data.map(function(d){return '<th>'+esc(d.phase)+'</th>';}).join('')+'</tr>';
+  var rEmo='<tr><td class="rowlbl">Emoción</td>'+data.map(function(d){return '<td style="font-size:1.3rem;text-align:center">'+(d.cnt?emoFor(d.avg):'—')+'</td>';}).join('')+'</tr>';
+  var rDoing='<tr><td class="rowlbl">Hace</td>'+data.map(function(d){return '<td>'+cell(d.doings)+'</td>';}).join('')+'</tr>';
+  var rSay='<tr><td class="rowlbl">Dice</td>'+data.map(function(d){return '<td>'+(d.sayings.length?d.sayings.map(function(t){return '“'+esc(t)+'”';}).join('<br>'):'<span style="opacity:.4">—</span>')+'</td>';}).join('')+'</tr>';
+  // opportunities: phases with lowest avg
+  var scored=data.filter(function(d){return d.cnt;}).slice().sort(function(a,b){return a.avg-b.avg;});
+  var low=scored.slice(0,Math.max(1,Math.ceil(scored.length/3))).map(function(d){return d.phase;});
+  var rOpp='<tr><td class="rowlbl">Oportunidad</td>'+data.map(function(d){
+    return '<td class="opp">'+(low.indexOf(d.phase)>=0 && d.cnt?'⬇ punto bajo — priorizar':'')+'</td>';
+  }).join('')+'</tr>';
+  tbl.innerHTML=head+rEmo+rDoing+rSay+rOpp;
+}
+
+/* ===================== PERSONA ===================== */
+function seedPersona(){
+  if(!CUR.recs.length){ toast('Captura entrevistas primero'); return; }
+  // most common segment
+  var segs={}; CUR.recs.forEach(function(r){ var s=(r.data||{}).segment; if(s) segs[s]=(segs[s]||0)+1; });
+  var topSeg=Object.keys(segs).sort(function(a,b){return segs[b]-segs[a];})[0]||'';
+  var firstName=(CUR.recs[0].data||{}).participant||'';
+  var quote=''; CUR.recs.some(function(r){ if((r.data||{}).quote){ quote=r.data.quote; return true; } return false; });
+  // goals from positive phases, pains from low phases
+  var jd=journeyData().filter(function(d){return d.cnt;});
+  var pains=jd.slice().sort(function(a,b){return a.avg-b.avg;}).slice(0,2).map(function(d){ return (d.sayings[0]||d.doings[0]||d.phase); });
+  var goals=jd.slice().sort(function(a,b){return b.avg-a.avg;}).slice(0,2).map(function(d){ return (d.doings[0]||d.phase); });
+  var opps=CUR.recs.map(function(r){return (r.data||{}).opp;}).filter(Boolean);
+  if($('#pName') && !$('#pName').value) $('#pName').value=(firstName?firstName:'')+(topSeg?(firstName?' · ':'')+topSeg:'');
+  if($('#pQuote') && !$('#pQuote').value) $('#pQuote').value=quote;
+  if($('#pGoals') && !$('#pGoals').value) $('#pGoals').value=goals.filter(Boolean).join('\n');
+  if($('#pPains') && !$('#pPains').value) $('#pPains').value=pains.filter(Boolean).concat(opps.slice(0,1)).filter(Boolean).join('\n');
+  savePersona();
+  toast('Borrador propuesto desde las entrevistas');
+}
+function savePersona(){
+  setKV('persona_name',$('#pName').value); setKV('persona_quote',$('#pQuote').value);
+  setKV('persona_goals',$('#pGoals').value); setKV('persona_pains',$('#pPains').value);
+}
+function fillPersona(){
+  [['pName','persona_name'],['pQuote','persona_quote'],['pGoals','persona_goals'],['pPains','persona_pains']].forEach(function(p){
+    var el=$('#'+p[0]); if(el && document.activeElement!==el) el.value=CUR.kv[p[1]]||'';
+  });
+}
+
+/* ===================== RENDER GLOBAL ===================== */
+function renderAll(){
+  renderPhaseConfig();
+  if(document.activeElement!==$('#capPhases')) renderCapturePhases();
+  renderList();
+  renderJourney();
+  fillPersona();
+}
+
+/* ===================== EVENTOS ===================== */
+$('#addPhase').addEventListener('click',function(){ var a=phases(); a.push('Fase '+(a.length+1)); setPhases(a); });
+$('#resetPhases').addEventListener('click',function(){ setPhases(DEFAULT_PHASES.slice()); });
+var rqT; $('#researchQ').addEventListener('input',function(){ var v=this.value; clearTimeout(rqT); rqT=setTimeout(function(){ setKV('researchQ',v); },500); });
+
+$$('#fType button').forEach(function(b){ b.addEventListener('click',function(){ draftType=b.getAttribute('data-t'); $$('#fType button').forEach(function(x){x.classList.toggle('on',x===b);}); }); });
+$('#btnSave').addEventListener('click',function(){
+  var d=readDraft();
+  if(!d.participant){ toast('Pon al menos el participante'); $('#fParticipant').focus(); return; }
+  if(editingId){ updateRecord(editingId,d); toast('Entrevista actualizada'); }
+  else { addRecord(d); toast('Entrevista guardada'); }
+  clearDraft(); go(idxOf('s-lista'));
+});
+$('#btnClear').addEventListener('click',clearDraft);
+$('#btnSeed').addEventListener('click',function(){
+  // ejemplo: compra online (Henry)
+  var ps=phases();
+  $('#fParticipant').value='P1 · Henry, 36'; $('#fSegment').value='comprador online, digital native';
+  draftType='gen'; $$('#fType button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-t')==='gen');});
+  $('#fQuote').value='Compro por impulso si me gusta cómo está presentado.';
+  $('#fOpp').value='Costos de envío poco claros; colores imprecisos en fotos.';
+  var ex={ 'Motivación':{d:'Ve un anuncio en redes',s:'Necesito esto, le echo un ojo',f:5},
+           'Búsqueda':{d:'Busca en la tienda online',s:'Hay muchísimas opciones',f:4},
+           'Evaluación':{d:'Compara productos y reseñas',s:'No sé si el color será igual',f:3},
+           'Pago':{d:'Busca la mejor forma de pago',s:'Prefiero pagar después',f:4},
+           'Prueba en casa':{d:'Se prueba la prenda',s:'No me queda como esperaba',f:2},
+           'Devolución':{d:'Va a la oficina postal a devolver',s:'Qué flojera ir a devolver',f:2} };
+  draftEmo={};
+  renderCapturePhases();
+  ps.forEach(function(p,i){ var e=ex[p]; if(!e) return; var dd=$('[data-doing="'+i+'"]'),ss=$('[data-saying="'+i+'"]'); if(dd)dd.value=e.d; if(ss)ss.value=e.s; draftEmo[i]=e.f; });
+  renderCapturePhases();
+  ps.forEach(function(p,i){ var e=ex[p]; if(!e) return; var dd=$('[data-doing="'+i+'"]'),ss=$('[data-saying="'+i+'"]'); if(dd)dd.value=e.d; if(ss)ss.value=e.s; });
+  toast('Ejemplo cargado — revísalo y guárdalo');
+});
+
+var pT;
+['pName','pQuote','pGoals','pPains'].forEach(function(id){ var el=$('#'+id); if(el) el.addEventListener('input',function(){ clearTimeout(pT); pT=setTimeout(savePersona,500); }); });
+$('#pSeed').addEventListener('click',seedPersona);
+
+/* ===================== NAVEGACIÓN ===================== */
+var slides=$$('.slide'), N=slides.length, idx=0, prog=$('#prog'), cur=$('#cur'), prevB=$('#prev'), nextB=$('#next'), tchips=$$('.tchip');
+$('#total').textContent=String(N).padStart(2,'0');
+function idxOf(id){ for(var q=0;q<N;q++) if(slides[q].id===id) return q; return -1; }
+function go(n,noHash){ n=Math.max(0,Math.min(N-1,n)); if(n===idx&&slides[idx].classList.contains('active')) return;
+  slides[idx].classList.remove('active'); idx=n; slides[idx].classList.add('active'); slides[idx].scrollTop=0;
+  prog.style.width=(idx/(N-1)*100)+'%'; cur.textContent=String(idx+1).padStart(2,'0'); prevB.disabled=idx===0; nextB.disabled=idx===N-1;
+  tchips.forEach(function(c){ c.classList.toggle('on', c.getAttribute('data-goto')===slides[idx].id); });
+  if(!noHash){ try{ history.replaceState(null,'','#'+slides[idx].id); }catch(e){} }
+}
+function next(){go(idx+1)} function prev(){go(idx-1)}
+nextB.addEventListener('click',function(){next();this.blur()}); prevB.addEventListener('click',function(){prev();this.blur()});
+document.addEventListener('click',function(e){ var g=e.target.closest('[data-goto]'); if(g){ e.preventDefault(); var t=idxOf(g.getAttribute('data-goto')); if(t>=0) go(t); g.blur(); } });
+function typing(t){ if(!t||!t.tagName) return false; var tag=t.tagName; return tag==='TEXTAREA'||tag==='SELECT'||t.isContentEditable||(tag==='INPUT'&&t.type!=='button'); }
+document.addEventListener('keydown',function(e){ if(e.ctrlKey||e.metaKey||e.altKey) return;
+  if(typing(e.target)){ if(e.key==='Escape') e.target.blur(); return; }
+  var onBtn=e.target&&(e.target.tagName==='BUTTON'||e.target.tagName==='A');
+  if(e.key==='ArrowRight'||e.key==='PageDown'||(e.key===' '&&!e.shiftKey&&!onBtn)){e.preventDefault();next();}
+  else if(e.key==='ArrowLeft'||e.key==='PageUp'||(e.key===' '&&e.shiftKey&&!onBtn)){e.preventDefault();prev();}
+  else if(e.key==='Home') go(0); else if(e.key==='End') go(N-1); else if(e.key==='f'||e.key==='F') toggleFs(); });
+var tx=0,ty=0,tOk=false;
+$('#deck').addEventListener('touchstart',function(e){ tOk=!e.target.closest('input,textarea,button,select,.ilist,.jwrap,#capPhases,#phaseConfig'); tx=e.changedTouches[0].clientX; ty=e.changedTouches[0].clientY; },{passive:true});
+$('#deck').addEventListener('touchend',function(e){ if(!tOk) return; var dx=e.changedTouches[0].clientX-tx, dy=e.changedTouches[0].clientY-ty; if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)){ dx<0?next():prev(); } },{passive:true});
+function toggleFs(){ if(!document.fullscreenElement){ (document.documentElement.requestFullscreen||function(){}).call(document.documentElement); } else { (document.exitFullscreen||function(){}).call(document); } }
+$('#fs').addEventListener('click',function(){toggleFs();this.blur()});
+window.addEventListener('hashchange',function(){ var t=idxOf((location.hash||'').slice(1)); if(t>=0&&t!==idx) go(t,true); });
+
+/* name warning on capture */
+function updateNameWarn(){ var w=$('#capNeedName'); if(!w) return; if(connected()&&!hasName()){ w.style.display='block'; w.innerHTML='<b>Pon tu nombre</b> arriba (⚙️ Conectar) para que tus entrevistas queden firmadas.'; } else { w.style.display='none'; } }
+
+/* ===================== INIT ===================== */
+(function(){
+  var barEl=$('#syncbar'); if(window.Sync&&barEl) Sync.mountBar(barEl);
+  if(window.Sync){ Sync.onContext(function(){ updateNameWarn(); refresh(); }); }
+  clearDraft();
+  var t=idxOf((location.hash||'').slice(1)); go(t>=0?t:0,true);
+  updateNameWarn();
+  refresh();
+  setInterval(function(){ if(connected()) refresh(); },6000);
+})();
+</script>
+</body>
+</html>

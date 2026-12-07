@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>HCD Kit · Investigación de usuarios</title>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png">
+<link rel="shortcut icon" href="favicon.ico">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="description" content="Investigación de usuarios como material de estudio: por qué investigar, cualitativa vs cuantitativa, los métodos (entrevistas, encuestas, usability testing, A/B, analytics), cómo planear y escribir el research plan, a quién y cuántos entrevistar, cómo conducir una entrevista y cómo sintetizar en persona y journey map. HCD Kit." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800;900&family=Overpass:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --navy-900:#071428;--navy-800:#0a1a33;--navy-700:#0d2244;--navy-600:#102a55;
+    --royal:#1e52c8;--royal-bright:#2a66e6;--blue-soft:#4e8fe6;--blue-pale:#9cc1f2;
+    --lime:#d7e64b;--white:#f4f8ff;--mute:#a9bbd6;--line:rgba(156,193,242,.16);
+    --card:rgba(18,38,74,.6);--ok:#4ccb8f;--warn:#f2c14e;--crit:#ef6a5a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:"Overpass",system-ui,sans-serif;background:var(--navy-900);color:var(--white);line-height:1.55;-webkit-font-smoothing:antialiased;overflow:hidden}
+  h1,h2,h3,h4,.display{font-family:"Archivo",sans-serif;letter-spacing:-.01em}
+
+  .deck{position:fixed;inset:0;background:
+      radial-gradient(1200px 760px at 82% 12%, rgba(30,82,200,.32), transparent 60%),
+      radial-gradient(900px 640px at 6% 96%, rgba(20,50,130,.3), transparent 60%),
+      linear-gradient(180deg,var(--navy-800),var(--navy-900))}
+  .slide{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;
+    padding:clamp(60px,9vh,80px) clamp(22px,6vw,96px) clamp(78px,11vh,96px);
+    opacity:0;visibility:hidden;transform:scale(.985);
+    transition:opacity .5s ease,transform .6s cubic-bezier(.2,.7,.2,1),visibility .5s;
+    overflow-y:auto}
+  .slide.active{opacity:1;visibility:visible;transform:none;z-index:2}
+  .sin{width:100%;max-width:1080px;margin:auto}
+
+  .rings{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+  .rings span{position:absolute;border-radius:50%;border:1px solid rgba(120,160,230,.10)}
+
+  .r{opacity:0;transform:translateY(26px);
+     transition:opacity .6s cubic-bezier(.2,.7,.2,1),transform .6s cubic-bezier(.2,.7,.2,1)}
+  .slide.active .r{opacity:1;transform:none;transition-delay:var(--d,0s)}
+  .slide.active .pop{animation:pop .6s both;animation-delay:var(--d,0s)}
+  @keyframes pop{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}
+
+  .eyebrow{font-family:"Archivo";font-weight:800;text-transform:uppercase;letter-spacing:.14em;font-size:clamp(.66rem,1.1vw,.78rem);color:var(--lime);display:inline-flex;align-items:center;gap:10px}
+  .eyebrow::before{content:"";width:26px;height:2px;background:var(--lime);display:inline-block}
+  .numtag{font-family:"Archivo";font-weight:900;color:var(--lime);font-size:clamp(1.3rem,2.4vw,1.7rem);display:block;margin-bottom:6px}
+  h2.title{font-size:clamp(1.7rem,4.4vw,3.1rem);font-weight:900;line-height:1.03;margin:8px 0 14px}
+  .sub{color:var(--mute);font-size:clamp(1rem,1.7vw,1.2rem);max-width:74ch}
+  .sub b{color:var(--white)}
+  .hl{color:var(--lime)} em{color:var(--blue-soft);font-style:normal}
+  .note{color:var(--mute);font-size:clamp(.82rem,1.3vw,.92rem);margin-top:16px}
+
+  .brandmark{display:flex;align-items:center;gap:14px;margin-bottom:30px}
+  .brandmark img{height:46px;width:auto;display:block;filter:drop-shadow(0 3px 10px rgba(0,0,0,.5))}
+  .brandmark small{display:block;font-size:.6rem;letter-spacing:.3em;color:var(--mute);font-weight:700;font-family:"Archivo"}
+  .brandmark b{font-size:1rem;letter-spacing:.04em;font-family:"Archivo";font-weight:900;text-transform:uppercase}
+  .hero h1{font-weight:900;font-size:clamp(2.4rem,7vw,4.8rem);line-height:.97;margin:12px 0 20px;max-width:20ch}
+  .hero h1 .stroke{color:transparent;-webkit-text-stroke:2px var(--blue-soft)}
+  .hero .lead{color:var(--blue-pale);font-size:clamp(1.02rem,2vw,1.3rem);max-width:64ch}
+
+  /* layout helpers */
+  .g2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}
+  .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px}
+  .g4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(14px,2vw,20px)}
+  .card .ic{font-size:1.5rem}
+  .card h4{font-size:clamp(.98rem,1.5vw,1.14rem);font-weight:800;margin:8px 0 6px}
+  .card p{color:var(--mute);font-size:clamp(.88rem,1.35vw,.98rem)}
+  .card p b{color:var(--white)}
+  .card.top{border-top:3px solid var(--c,var(--blue-soft))}
+  .kk{font-family:"Archivo";font-weight:800;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--c,var(--blue-soft))}
+
+  .callout{margin-top:18px;background:rgba(215,230,75,.08);border-left:3px solid var(--lime);border-radius:0 12px 12px 0;padding:14px 18px;color:var(--mute);font-size:clamp(.92rem,1.4vw,1rem)}
+  .callout b{color:var(--lime)}
+  .banner{display:flex;gap:12px;align-items:flex-start;background:rgba(78,143,230,.1);border:1px solid rgba(78,143,230,.3);border-radius:14px;padding:15px 18px;margin-top:18px;font-size:clamp(.9rem,1.4vw,1rem);color:var(--white)}
+  .banner b{color:var(--blue-pale)}
+  .obj{display:flex;gap:11px;align-items:flex-start;margin:9px 0;color:var(--mute);font-size:clamp(.95rem,1.5vw,1.05rem)}
+  .obj .mk{color:var(--lime);font-family:"Archivo";font-weight:900;flex:0 0 auto}
+  .obj b{color:var(--white)}
+
+  .btn{cursor:pointer;font-family:"Archivo";font-weight:800;font-size:.9rem;border-radius:11px;padding:12px 18px;border:1px solid var(--line);background:rgba(10,26,51,.6);color:var(--white);transition:.2s;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+  .btn:hover{border-color:var(--lime);color:var(--lime)}
+  .btn.prime{background:var(--lime);color:#071428;border-color:var(--lime)}
+  .btn.prime:hover{color:#071428;filter:brightness(1.05)}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+
+  .bignum{font-family:"Archivo";font-weight:900;font-size:clamp(3.4rem,11vw,7rem);line-height:.9;color:var(--lime)}
+  .bignum small{display:block;font-size:clamp(1rem,2vw,1.4rem);color:var(--white);font-weight:800;margin-top:8px;max-width:22ch}
+
+  /* two-column compare (qual vs quant, generative vs evaluative) */
+  .vs{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:stretch;margin-top:18px}
+  .vs .col{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,2.2vw,22px);border-top:3px solid var(--c,var(--blue-soft))}
+  .vs .col h3{font-size:clamp(1.1rem,2vw,1.4rem);font-weight:900;color:var(--c,var(--blue-soft))}
+  .vs .col .tag{font-family:"Archivo";font-weight:800;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:4px 0 12px}
+  .vs ul{list-style:none;display:grid;gap:9px}
+  .vs li{color:var(--mute);font-size:clamp(.9rem,1.4vw,1rem);padding-left:20px;position:relative;line-height:1.45}
+  .vs li::before{content:"";position:absolute;left:0;top:9px;width:7px;height:7px;border-radius:50%;background:var(--c,var(--blue-soft))}
+  .vs .mid{display:flex;align-items:center;justify-content:center;font-family:"Archivo";font-weight:900;color:var(--mute);font-size:1.1rem}
+
+  /* heuristics grid */
+  .heur{display:grid;grid-template-columns:1fr 1fr;gap:10px 26px;margin-top:16px}
+  .hrow{display:flex;gap:11px;align-items:flex-start}
+  .hrow .hn{font-family:"Archivo";font-weight:900;color:var(--lime);flex:0 0 auto;width:22px}
+  .hrow b{color:var(--white);font-weight:800;font-size:clamp(.92rem,1.4vw,1rem)}
+  .hrow span{color:var(--mute);font-size:clamp(.82rem,1.25vw,.9rem)}
+
+  /* steps / process */
+  .steps{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:18px}
+  .stepc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 14px;border-top:3px solid var(--c,var(--lime));text-align:left}
+  .stepc .n{font-family:"Archivo";font-weight:900;color:var(--c,var(--lime));font-size:1.4rem}
+  .stepc h4{font-size:clamp(.92rem,1.4vw,1rem);font-weight:800;margin:4px 0 4px}
+  .stepc p{color:var(--mute);font-size:clamp(.78rem,1.2vw,.86rem)}
+
+  /* interview curve */
+  .curvewrap{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+  .curvewrap svg{display:block;width:100%;height:auto}
+
+  table.tbl{width:100%;border-collapse:collapse;margin-top:16px;font-size:clamp(.84rem,1.3vw,.95rem)}
+  table.tbl th,table.tbl td{text-align:left;padding:11px 13px;border-bottom:1px solid var(--line);vertical-align:top}
+  table.tbl th{font-family:"Archivo";font-weight:800;color:var(--blue-pale);font-size:.74rem;letter-spacing:.05em;text-transform:uppercase}
+  table.tbl td{color:var(--mute)} table.tbl td b{color:var(--white)}
+  table.tbl tr:last-child td{border-bottom:none}
+
+  .persona{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin-top:16px}
+  .persona .av{width:66px;height:66px;flex:0 0 auto}
+  .persona h3{font-size:1.25rem;font-weight:800}
+  .persona .meta{color:var(--blue-soft);font-size:.88rem;font-weight:600;margin:4px 0 8px}
+  .persona .desc{color:var(--mute);font-size:.94rem}
+
+  .closing{text-align:center}
+  .closing h2{font-size:clamp(1.8rem,5vw,3.2rem)}
+  .linkcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:22px}
+  .linkcards a{display:flex;flex-direction:column;gap:4px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px 17px;text-decoration:none;color:var(--white);transition:.2s}
+  .linkcards a:hover{border-color:var(--lime);transform:translateY(-2px)}
+  .linkcards a b{font-family:"Archivo";font-weight:800}
+  .linkcards a span{color:var(--mute);font-size:.84rem}
+
+  /* chrome */
+  .prog{position:fixed;top:0;left:0;height:3px;background:var(--lime);width:0;z-index:40;transition:width .4s ease;box-shadow:0 0 12px rgba(215,230,75,.5)}
+  .tbar{position:fixed;top:0;left:0;right:0;z-index:35;background:rgba(7,20,40,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .tin{padding:9px 16px;display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none}
+  .tin::-webkit-scrollbar{display:none}
+  .tchip{flex:0 0 auto;font-family:"Archivo";font-weight:800;font-size:.72rem;color:var(--mute);background:transparent;cursor:pointer;padding:7px 11px;border-radius:999px;border:1px solid var(--line);white-space:nowrap;transition:.2s}
+  .tchip:hover{color:var(--white);border-color:var(--blue-soft)}
+  .tchip.on{color:#071428;background:var(--lime);border-color:var(--lime)}
+  .tin .sp{flex:1 0 8px}
+  .homechip{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;font-family:"Archivo";font-weight:800;font-size:.72rem;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:6px 11px;white-space:nowrap;text-decoration:none}
+  .homechip:hover{border-color:var(--lime);color:var(--lime)}
+
+  .hud{position:fixed;bottom:18px;right:20px;display:flex;align-items:center;gap:10px;z-index:30}
+  .hud button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(10,26,51,.85);color:var(--white);cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .hud button:hover{border-color:var(--lime);color:var(--lime)}
+  .hud button:disabled{opacity:.3;cursor:default}
+  .counter{font-family:"Archivo";font-weight:800;font-size:.82rem;color:var(--mute);letter-spacing:.08em;padding:0 6px;min-width:62px;text-align:center}
+  .counter b{color:var(--lime)}
+  .hint-key{position:fixed;bottom:20px;left:20px;z-index:30;color:var(--mute);font-size:.72rem;font-family:"Archivo";font-weight:700;letter-spacing:.06em;text-transform:uppercase;display:flex;align-items:center;gap:8px;background:rgba(7,20,40,.9);border:1px solid var(--line);border-radius:12px;padding:7px 11px}
+  .hint-key kbd{background:rgba(10,26,51,.8);border:1px solid var(--line);border-radius:6px;padding:2px 7px;font-family:"Archivo";font-size:.72rem}
+  .hint-key.gone{opacity:0;transition:opacity .6s;pointer-events:none}
+
+  @media(max-width:900px){
+    .g2,.g3,.g4,.steps,.heur{grid-template-columns:1fr}
+    .vs{grid-template-columns:1fr}.vs .mid{padding:4px 0}
+    .persona{grid-template-columns:1fr}
+    .hint-key{display:none}
+    .slide{padding:62px 18px 86px}
+  }
+</style>
+</head>
+<body>
+<div class="prog" id="prog"></div>
+
+<nav class="tbar"><div class="tin" id="tin">
+  <button type="button" class="tchip" data-goto="portada">Inicio</button>
+  <button type="button" class="tchip" data-goto="s-porque">Por qué</button>
+  <button type="button" class="tchip" data-goto="s-tipos">Cuali / Cuanti</button>
+  <button type="button" class="tchip" data-goto="s-metodos">Métodos</button>
+  <button type="button" class="tchip" data-goto="s-heuristicas">Heurísticas</button>
+  <button type="button" class="tchip" data-goto="s-plan">Planear</button>
+  <button type="button" class="tchip" data-goto="s-participantes">Participantes</button>
+  <button type="button" class="tchip" data-goto="s-entrevista">Entrevistar</button>
+  <button type="button" class="tchip" data-goto="s-sintetizar">Sintetizar</button>
+  <span class="sp"></span>
+  <a class="homechip" href="index.html">🏠 HCD Kit</a>
+</div></nav>
+
+<div class="deck" id="deck">
+
+<!-- 01 · PORTADA -->
+<section class="slide active" id="portada">
+  <div class="rings"><span style="width:620px;height:620px;top:-120px;right:-160px"></span><span style="width:940px;height:940px;top:-260px;right:-320px"></span></div>
+  <div class="sin hero" style="position:relative;z-index:1">
+    <div class="brandmark r"><img src="assets/img/logo.png" alt="Logo"><span><small>HCD Kit · Diseño centrado en el usuario</small><b>Material de estudio</b></span></div>
+    <div class="eyebrow r" style="--d:.1s">Antes de construir · entender a la persona</div>
+    <h1 class="r" style="--d:.2s">Investigación<br><span class="stroke">de usuarios</span></h1>
+    <p class="lead r" style="--d:.3s">No diseñamos para un usuario imaginario. La investigación es cómo pasamos de suponer a <b style="color:var(--white)">saber</b>: por qué hacerla, qué métodos existen, cómo planearla, a quién preguntar y cómo convertir lo que escuchamos en decisiones de diseño.</p>
+    <div class="banner r" style="--d:.38s">🎓 <div>Esta es una <b>lección</b> del kit: explica el método paso a paso. Al terminar, pasa a la herramienta <b>“Entrevistas &amp; Journey Map”</b> para capturar tus entrevistas reales y ver el recorrido del usuario.</div></div>
+    <div class="btnrow r" style="--d:.46s"><button type="button" class="btn prime" data-goto="s-objetivos">Empezar →</button><a class="btn" href="index.html">← HCD Kit</a></div>
+  </div>
+</section>
+
+<!-- 02 · OBJETIVOS DE LA LECCIÓN -->
+<section class="slide" id="s-objetivos">
+  <div class="sin">
+    <span class="numtag r">00</span>
+    <div class="eyebrow r" style="--d:.06s">Qué vas a poder hacer</div>
+    <h2 class="title r" style="--d:.12s">Objetivos de aprendizaje</h2>
+    <p class="sub r" style="--d:.16s">Esta lección es corta a propósito y cada bloque tiene un para qué. Al final de ella vas a poder:</p>
+    <div class="r" style="--d:.24s;margin-top:18px">
+      <div class="obj"><span class="mk">01</span><div><b>Justificar</b> por qué vale la pena investigar antes de diseñar.</div></div>
+      <div class="obj"><span class="mk">02</span><div><b>Distinguir</b> investigación cualitativa de cuantitativa y cuándo usar cada una.</div></div>
+      <div class="obj"><span class="mk">03</span><div><b>Elegir</b> el método adecuado (entrevista, encuesta, usability testing, A/B, analytics…).</div></div>
+      <div class="obj"><span class="mk">04</span><div><b>Escribir</b> un research plan y decidir a quién y a cuántos estudiar.</div></div>
+      <div class="obj"><span class="mk">05</span><div><b>Conducir</b> una entrevista y <b>sintetizar</b> los hallazgos en una persona y un journey map.</div></div>
+    </div>
+    <div class="callout r" style="--d:.34s"><b>Cómo usar esta lección:</b> avanza con las flechas (← →), toca los chips de arriba para saltar a un bloque, y usa <b>F</b> para pantalla completa.</div>
+    <div class="btnrow r" style="--d:.4s"><button type="button" class="btn prime" data-goto="s-porque">Siguiente →</button></div>
+  </div>
+</section>
+
+<!-- 03 · POR QUÉ · DOUG DIETZ -->
+<section class="slide" id="s-porque">
+  <div class="sin">
+    <span class="numtag r">01</span>
+    <div class="eyebrow r" style="--d:.06s">El motivo</div>
+    <h2 class="title r" style="--d:.12s">¿Por qué investigar?</h2>
+    <p class="sub r" style="--d:.16s">Diseñar sin investigar es apostar. <b>Doug Dietz</b> diseñó máquinas de resonancia para GE; eran excelentes… hasta que vio a una niña aterrada entrar a una. Observar al usuario real lo llevó a rediseñar la experiencia como una <b>aventura</b> para niños: el mismo aparato, otra experiencia. La diferencia no fue tecnología, fue <b>entender a la persona</b>.</p>
+    <div class="g2 r" style="--d:.26s">
+      <div class="card top" style="--c:var(--crit)"><div class="ic">😣</div><h4>Sin investigación</h4><p>Se construye para un usuario imaginario. Se descubren los problemas <b>después</b> de lanzar, cuando corregir cuesta caro.</p></div>
+      <div class="card top" style="--c:var(--ok)"><div class="ic">💡</div><h4>Con investigación</h4><p>Se descubren necesidades y fricciones <b>antes</b> de construir. Se diseña sobre evidencia, no sobre opiniones.</p></div>
+    </div>
+    <div class="callout r" style="--d:.34s"><b>El dato:</b> dedicar cerca del <b class="hl">10% del presupuesto</b> de un producto a investigación puede <b>más que duplicar</b> la calidad percibida. Investigar no retrasa: evita rehacer.</div>
+    <div class="btnrow r" style="--d:.4s"><button type="button" class="btn prime" data-goto="s-adopcion">Siguiente →</button></div>
+  </div>
+</section>
+
+<!-- 04 · ADOPCIÓN · TRUST FLOW DELIGHT -->
+<section class="slide" id="s-adopcion">
+  <div class="sin">
+    <span class="numtag r">01 ·</span>
+    <div class="eyebrow r" style="--d:.06s">Qué buscamos entender</div>
+    <h2 class="title r" style="--d:.12s">La tecnología solo importa si la usan</h2>
+    <p class="sub r" style="--d:.16s">Un producto potente que nadie adopta no genera impacto. Lo que convierte capacidad en valor es la <b>adopción</b> del usuario — y eso se diseña entendiendo tres cosas:</p>
+    <div class="g3 r" style="--d:.26s">
+      <div class="card top" style="--c:var(--blue-soft)"><div class="kk" style="--c:var(--blue-soft)">Confianza</div><h4>🤝 Trust</h4><p>¿La persona entiende <b>por qué</b> el producto hace lo que hace? Si no confía, no lo usa.</p></div>
+      <div class="card top" style="--c:#8fd6c4"><div class="kk" style="--c:#8fd6c4">Integración</div><h4>🌊 Flow</h4><p>¿Aparece en el <b>momento correcto</b>, o hay que ir a buscarlo? Debe caber en el flujo real.</p></div>
+      <div class="card top" style="--c:var(--warn)"><div class="kk" style="--c:var(--warn)">Experiencia</div><h4>✨ Delight</h4><p>¿Usarlo se siente <b>más fácil</b> que no usarlo? Si estorba, la gente vuelve a su forma anterior.</p></div>
+    </div>
+    <div class="callout r" style="--d:.34s"><b>Tecnología × Adopción = Impacto.</b> La investigación de usuarios es lo que te dice si vas a tener confianza, flujo y deleite — antes de que sea tarde para cambiarlo.</div>
+    <div class="btnrow r" style="--d:.4s"><button type="button" class="btn prime" data-goto="s-tipos">Siguiente →</button></div>
+  </div>
+</section>
+
+<!-- 05 · CUALI VS CUANTI -->
+<section class="slide" id="s-tipos">
+  <div class="sin">
+    <span class="numtag r">02</span>
+    <div class="eyebrow r" style="--d:.06s">Dos grandes familias</div>
+    <h2 class="title r" style="--d:.12s">Cualitativa vs cuantitativa</h2>
+    <p class="sub r" style="--d:.16s">Toda investigación cae en dos familias que se complementan. La cualitativa te dice <b>por qué</b>; la cuantitativa, <b>cuánto</b> y <b>a cuántos</b>. Lo ideal es combinarlas.</p>
+    <div class="vs r" style="--d:.26s">
+      <div class="col" style="--c:var(--blue-pale)">
+        <h3>Cualitativa</h3>
+        <div class="tag">Comportamiento + emociones</div>
+        <ul>
+          <li>Responde el <b style="color:var(--white)">por qué</b> detrás de lo que hace la gente.</li>
+          <li>Pocas personas, mucha profundidad.</li>
+          <li>Entrevistas, contextual inquiry, focus groups, diary studies.</li>
+          <li>Salida: insights, citas, patrones, hipótesis.</li>
+        </ul>
+      </div>
+      <div class="mid">+</div>
+      <div class="col" style="--c:var(--lime)">
+        <h3>Cuantitativa</h3>
+        <div class="tag">Datos + analítica</div>
+        <ul>
+          <li>Responde <b style="color:var(--white)">cuánto</b> y con qué frecuencia.</li>
+          <li>Muchas personas, medición.</li>
+          <li>Encuestas, A/B testing, analytics, market analysis.</li>
+          <li>Salida: números, tasas, tendencias, evidencia.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout r" style="--d:.34s"><b>Regla práctica:</b> lo cuali te da hipótesis; lo cuanti las valida a escala. “Me parece confuso” (cuali) → “el 38% abandona en ese paso” (cuanti).</div>
+    <div class="btnrow r" style="--d:.4s"><button type="button" class="btn prime" data-goto="s-metodos">Ver los métodos →</button></div>
+  </div>
+</section>
+
+<!-- 06 · PANORAMA DE MÉTODOS -->
+<section class="slide" id="s-metodos">
+  <div class="sin">
+    <span class="numtag r">03</span>
+    <div class="eyebrow r" style="--d:.06s">La caja de herramientas</div>
+    <h2 class="title r" style="--d:.12s">Métodos de investigación</h2>
+    <p class="sub r" style="--d:.16s">No hay un método “mejor”: hay el adecuado para tu pregunta, tu tiempo y tu presupuesto. Este es el mapa; en las siguientes pantallas vemos los principales.</p>
+    <table class="tbl r" style="--d:.26s">
+      <thead><tr><th>Método</th><th>Familia</th><th>Responde</th><th>Cuándo usarlo</th></tr></thead>
+      <tbody>
+        <tr><td><b>Entrevista 1:1</b></td><td>Cuali</td><td>Por qué, motivaciones</td><td>Entender a fondo a la persona</td></tr>
+        <tr><td><b>Contextual inquiry</b></td><td>Cuali</td><td>Qué hace en su contexto</td><td>Observar en el lugar real</td></tr>
+        <tr><td><b>Focus group</b></td><td>Cuali</td><td>Reacciones en grupo</td><td>Explorar percepciones, tensiones</td></tr>
+        <tr><td><b>Diary study</b></td><td>Cuali</td><td>Qué pasa en el tiempo</td><td>Hábitos y uso prolongado</td></tr>
+        <tr><td><b>Encuesta (survey)</b></td><td>Cuanti</td><td>Cuántos, qué tan común</td><td>Validar a escala, segmentar</td></tr>
+        <tr><td><b>Usability testing</b></td><td>Mixto</td><td>Dónde se traba</td><td>Evaluar un diseño con tareas</td></tr>
+        <tr><td><b>A/B testing</b></td><td>Cuanti</td><td>Qué versión funciona mejor</td><td>Decidir entre variantes con datos</td></tr>
+        <tr><td><b>Analytics</b></td><td>Cuanti</td><td>Qué hace la gente ya</td><td>Medir uso real del producto vivo</td></tr>
+        <tr><td><b>Market analysis</b></td><td>Cuanti</td><td>Cómo está el mercado</td><td>Entender competencia y contexto</td></tr>
+      </tbody>
+    </table>
+    <div class="btnrow r" style="--d:.34s"><button type="button" class="btn prime" data-goto="s-metodos-cuali">Métodos cualitativos →</button></div>
+  </div>
+</section>
+
+<!-- 07 · MÉTODOS CUALITATIVOS -->
+<section class="slide" id="s-metodos-cuali">
+  <div class="sin">
+    <span class="numtag r">03 ·</span>
+    <div class="eyebrow r" style="--d:.06s">Para entender el porqué</div>
+    <h2 class="title r" style="--d:.12s">Métodos cualitativos</h2>
+    <div class="g4 r" style="--d:.2s">
+      <div class="card top" style="--c:var(--blue-soft)"><div class="ic">🎙️</div><h4>Entrevistas 1:1</h4><p>Conversación guiada con una persona. El método estrella para descubrir motivaciones, dolores y el “por qué”.</p></div>
+      <div class="card top" style="--c:var(--blue-soft)"><div class="ic">🏠</div><h4>Contextual inquiry</h4><p>Observar y preguntar <b>en el lugar</b> donde ocurre: ves lo que la gente hace, no solo lo que dice.</p></div>
+      <div class="card top" style="--c:var(--blue-soft)"><div class="ic">👥</div><h4>Focus groups</h4><p>Grupo pequeño discutiendo un tema. Útil para reacciones y lenguaje, con cuidado del efecto manada.</p></div>
+      <div class="card top" style="--c:var(--blue-soft)"><div class="ic">📔</div><h4>Diary studies</h4><p>La persona registra su experiencia durante días o semanas. Revela hábitos y momentos que una sesión no ve.</p></div>
+    </div>
+    <div class="callout r" style="--d:.3s"><b>Guerrilla research:</b> versiones rápidas y baratas (abordar gente en un café, mini-entrevistas de 15 min). Menos riguroso, pero muchísimo mejor que no investigar.</div>
+    <div class="btnrow r" style="--d:.36s"><button type="button" class="btn prime" data-goto="s-metodos-cuanti">Métodos cuantitativos →</button></div>
+  </div>
+</section>
+
+<!-- 08 · MÉTODOS CUANTITATIVOS -->
+<section class="slide" id="s-metodos-cuanti">
+  <div class="sin">
+    <span class="numtag r">03 ·</span>
+    <div class="eyebrow r" style="--d:.06s">Para medir cuánto</div>
+    <h2 class="title r" style="--d:.12s">Métodos cuantitativos</h2>
+    <div class="g4 r" style="--d:.2s">
+      <div class="card top" style="--c:var(--lime)"><div class="ic">📋</div><h4>Encuestas</h4><p>Preguntas cerradas a muchas personas. Validan hipótesis y ayudan a definir y dimensionar al público.</p></div>
+      <div class="card top" style="--c:var(--lime)"><div class="ic">🅰️🅱️</div><h4>A/B testing</h4><p>Dos versiones a usuarios reales; gana la que mejor convierte. Decidir con datos, no con opiniones.</p></div>
+      <div class="card top" style="--c:var(--lime)"><div class="ic">📊</div><h4>Analytics</h4><p>Qué hace la gente en el producto vivo: usuarios, sesiones, dispositivos, países, páginas, abandono.</p></div>
+      <div class="card top" style="--c:var(--lime)"><div class="ic">📈</div><h4>Market analysis</h4><p>El tablero del mercado: impresiones, CTR, competencia. Ubica el producto en su contexto.</p></div>
+    </div>
+    <div class="callout r" style="--d:.3s"><b>Ojo:</b> los números te dicen <b>qué</b> pasa, no <b>por qué</b>. Un abandono alto en un paso es una señal — la entrevista te dice la causa.</div>
+    <div class="btnrow r" style="--d:.36s"><button type="button" class="btn prime" data-goto="s-usability">Usability testing →</button></div>
+  </div>
+</section>
+
+<!-- 09 · USABILITY TESTING -->
+<section class="slide" id="s-usability">
+  <div class="sin">
+    <span class="numtag r">03 ·</span>
+    <div class="eyebrow r" style="--d:.06s">Evaluar un diseño</div>
+    <h2 class="title r" style="--d:.12s">Usability testing</h2>
+    <p class="sub r" style="--d:.16s">Le das a una persona <b>tareas reales</b> con tu diseño (prototipo o producto) y observas dónde se traba. No le preguntas si le gusta: ves si <b>puede</b> usarlo.</p>
+    <div class="g2 r" style="--d:.26s">
+      <div class="card"><div class="ic">👁️</div><h4>Qué observas</h4><p>Dónde duda, dónde se equivoca, qué no encuentra, qué entiende distinto a lo que esperabas. El silencio y la cara dicen tanto como las palabras.</p></div>
+      <div class="card" style="text-align:center;display:flex;flex-direction:column;justify-content:center"><div class="bignum">≈5<small>personas bastan para detectar la mayoría de los problemas de usabilidad</small></div></div>
+    </div>
+    <div class="callout r" style="--d:.34s"><b>Por qué 5:</b> con unas 5 personas aparecen casi todos los problemas graves. Más allá, empiezas a ver los mismos una y otra vez. Mejor hacer varias rondas de 5 que una sola de 20.</div>
+    <div class="btnrow r" style="--d:.4s"><button type="button" class="btn prime" data-goto="s-heuristicas">Las 10 heurísticas →</button></div>
+  </div>
+</section>
+
+<!-- 10 · HEURÍSTICAS DE NIELSEN -->
+<section class="slide" id="s-heuristicas">
+  <div class="sin">
+    <span class="numtag r">03 ·</span>
+    <div class="eyebrow r" style="--d:.06s">Evaluación sin usuarios</div>
+    <h2 class="title r" style="--d:.12s">Las 10 heurísticas de interfaz</h2>
+    <p class="sub r" style="--d:.16s">Jakob Nielsen definió 10 principios para <b>evaluar una interfaz</b> con criterio experto, sin necesidad de reunir usuarios cada vez. Son el checklist clásico de usabilidad.</p>
+    <div class="heur r" style="--d:.24s">
+      <div class="hrow"><span class="hn">1</span><div><b>Lenguaje del usuario</b> <span>— habla con sus palabras, no con términos del sistema.</span></div></div>
+      <div class="hrow"><span class="hn">2</span><div><b>Visibilidad del estado</b> <span>— mantén a la persona informada con feedback oportuno.</span></div></div>
+      <div class="hrow"><span class="hn">3</span><div><b>Control del usuario</b> <span>— deshacer/rehacer y una salida clara del error.</span></div></div>
+      <div class="hrow"><span class="hn">4</span><div><b>Sistema y mundo real</b> <span>— conceptos familiares y orden lógico.</span></div></div>
+      <div class="hrow"><span class="hn">5</span><div><b>Prevención de errores</b> <span>— evita la condición de error o pide confirmación.</span></div></div>
+      <div class="hrow"><span class="hn">6</span><div><b>Reconocer, no recordar</b> <span>— que las opciones estén a la vista.</span></div></div>
+      <div class="hrow"><span class="hn">7</span><div><b>Flexibilidad</b> <span>— atajos para expertos sin estorbar al novato.</span></div></div>
+      <div class="hrow"><span class="hn">8</span><div><b>Diseño minimalista</b> <span>— cada dato de más compite con lo relevante.</span></div></div>
+      <div class="hrow"><span class="hn">9</span><div><b>Documentación</b> <span>— ayuda fácil de buscar, con pasos concretos.</span></div></div>
+      <div class="hrow"><span class="hn">10</span><div><b>Recuperación de errores</b> <span>— mensajes claros que indican el problema y la solución.</span></div></div>
+    </div>
+    <div class="callout r" style="--d:.34s">¿Quieres profundizar en estas 10 con demos interactivos? Están desarrolladas en la Learning Zone (bloque de Diseño).</div>
+    <div class="btnrow r" style="--d:.4s"><button type="button" class="btn prime" data-goto="s-punto-partida">Siguiente →</button></div>
+  </div>
+</section>
+
+<!-- 11 · 2 PUNTOS DE PARTIDA -->
+<section class="slide" id="s-punto-partida">
+  <div class="sin">
+    <span class="numtag r">04</span>
+    <div class="eyebrow r" style="--d:.06s">Antes de planear</div>
+    <h2 class="title r" style="--d:.12s">¿Cuál es la <em>primera pregunta</em> que quieres responder?</h2>
+    <p class="sub r" style="--d:.16s">Todo research arranca de una pregunta. Y hay dos puntos de partida muy distintos según el momento del proyecto:</p>
+    <div class="vs r" style="--d:.26s">
+      <div class="col" style="--c:var(--blue-pale)">
+        <h3>Generativa</h3>
+        <div class="tag">Producto nuevo</div>
+        <ul>
+          <li>Exploras un espacio aún sin solución.</li>
+          <li>Buscas necesidades, oportunidades, el problema real.</li>
+          <li>“¿Qué le pasa a esta persona? ¿Qué necesita?”</li>
+        </ul>
+      </div>
+      <div class="mid">o</div>
+      <div class="col" style="--c:var(--lime)">
+        <h3>Evaluativa</h3>
+        <div class="tag">Rediseño</div>
+        <ul>
+          <li>Ya hay algo; quieres saber qué tan bien funciona.</li>
+          <li>Buscas fricciones, errores, oportunidades de mejora.</li>
+          <li>“¿Dónde falla lo que ya tenemos?”</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout r" style="--d:.34s"><b>Por qué importa:</b> la pregunta decide el método. Generativa pide entrevistas y observación; evaluativa pide usability testing, analytics o A/B.</div>
+    <div class="btnrow r" style="--d:.4s"><button type="button" class="btn prime" data-goto="s-plan">Planear la investigación →</button></div>
+  </div>
+</section>
+
+<!-- 12 · PLANEAR · 5 PASOS -->
+<section class="slide" id="s-plan">
+  <div class="sin">
+    <span class="numtag r">05</span>
+    <div class="eyebrow r" style="--d:.06s">El proceso completo</div>
+    <h2 class="title r" style="--d:.12s">Planear tu investigación</h2>
+    <p class="sub r" style="--d:.16s">La investigación no se improvisa: se planea. Son cinco pasos — los tres primeros son <b>planeación</b> (el research plan); los dos últimos son <b>ejecución</b> y <b>síntesis</b>.</p>
+    <div class="steps r" style="--d:.26s">
+      <div class="stepc" style="--c:var(--blue-soft)"><div class="n">1</div><h4>Objetivos</h4><p>¿Qué quieres aprender? De usuario y de negocio.</p></div>
+      <div class="stepc" style="--c:var(--blue-soft)"><div class="n">2</div><h4>Hipótesis</h4><p>Qué crees que vas a encontrar (para poder confirmarlo o no).</p></div>
+      <div class="stepc" style="--c:var(--blue-soft)"><div class="n">3</div><h4>Métodos</h4><p>Cómo lo vas a averiguar. Cuali, cuanti o ambos.</p></div>
+      <div class="stepc" style="--c:var(--lime)"><div class="n">4</div><h4>Conducir</h4><p>Hacer la investigación con personas reales.</p></div>
+      <div class="stepc" style="--c:var(--lime)"><div class="n">5</div><h4>Sintetizar</h4><p>Convertir lo recabado en insights y decisiones.</p></div>
+    </div>
+    <div class="banner r" style="--d:.34s">📄 <div>Pasos <b>1–2–3 = Research Plan</b>, un documento breve que escribes antes de salir a campo. Lo vemos en la siguiente pantalla.</div></div>
+    <div class="btnrow r" style="--d:.4s"><button type="button" class="btn prime" data-goto="s-research-plan">El research plan →</button></div>
+  </div>
+</section>
+
+<!-- 13 · RESEARCH PLAN -->
+<section class="slide" id="s-research-plan">
+  <div class="sin">
+    <span class="numtag r">05 ·</span>
+    <div class="eyebrow r" style="--d:.06s">El documento</div>
+    <h2 class="title r" style="--d:.12s">Escribir el research plan</h2>
+    <p class="sub r" style="--d:.16s">Una o dos páginas que alinean al equipo antes de empezar. Estos son sus apartados, con un ejemplo de e-commerce (“¿cómo reducimos las devoluciones de compras online?”).</p>
+    <table class="tbl r" style="--d:.24s">
+      <thead><tr><th>Apartado</th><th>Qué va ahí</th><th>Ejemplo</th></tr></thead>
+      <tbody>
+        <tr><td><b>Project brief</b></td><td>La pregunta central del proyecto</td><td>¿Cómo reducir la tasa de devolución de compras online?</td></tr>
+        <tr><td><b>Background</b></td><td>Contexto y datos de partida</td><td>El e-commerce creció; ~30% de lo comprado online se devuelve</td></tr>
+        <tr><td><b>Objetivos de research</b></td><td>Qué aprender sobre el usuario</td><td>Entender el journey de compra completo; enfoque generativo</td></tr>
+        <tr><td><b>Objetivos de negocio</b></td><td>La métrica que mueves</td><td>Reducir la tasa de devolución en 50%</td></tr>
+        <tr><td><b>Criterios de éxito</b></td><td>Cómo sabrás que sirvió</td><td>Nuevas ideas accionables para mejorar la experiencia</td></tr>
+        <tr><td><b>Entregables</b></td><td>Qué produces al final</td><td>Affinity mapping, user personas, user journey map</td></tr>
+        <tr><td><b>Métodos</b></td><td>Cuali y cuanti elegidos</td><td>Contextual inquiries con ~6 usuarios + una encuesta</td></tr>
+        <tr><td><b>Participantes</b></td><td>A quién estudias</td><td>Compradores online, digital natives, 18–36, Europa, 50%+ compra online</td></tr>
+        <tr><td><b>Timeline</b></td><td>Reclutamiento, campo, entrega</td><td>Reclutar 5–8 ago · research 9–21 ago · entrega 23 ago</td></tr>
+      </tbody>
+    </table>
+    <div class="btnrow r" style="--d:.32s"><button type="button" class="btn prime" data-goto="s-participantes">A quién y cuántos →</button></div>
+  </div>
+</section>
+
+<!-- 14 · PARTICIPANTES -->
+<section class="slide" id="s-participantes">
+  <div class="sin">
+    <span class="numtag r">06</span>
+    <div class="eyebrow r" style="--d:.06s">Reclutamiento</div>
+    <h2 class="title r" style="--d:.12s">¿A quién y a cuántos?</h2>
+    <p class="sub r" style="--d:.16s">Investigar con la gente equivocada da respuestas equivocadas. Primero define <b>quién</b> (tu target), luego <b>cuántos</b> y <b>cómo</b> los reclutas.</p>
+    <div class="g3 r" style="--d:.24s">
+      <div class="card top" style="--c:var(--blue-soft)"><div class="kk" style="--c:var(--blue-soft)">Who</div><h4>🎯 Define el target</h4><p>Criterios concretos: demografía, comportamiento, contexto. Ej.: digital natives, 18–36, que compran online ≥50%.</p></div>
+      <div class="card top" style="--c:var(--lime)"><div class="kk" style="--c:var(--lime)">How many</div><h4>🔢 ≈5 por perfil</h4><p>Para cuali, ~5 personas por tipo de usuario suele bastar. Mejor varias rondas pequeñas que una enorme.</p></div>
+      <div class="card top" style="--c:var(--warn)"><div class="kk" style="--c:var(--warn)">How</div><h4>🪝 Survey o invitación</h4><p>Una <b>encuesta</b> filtra y define el grupo objetivo; luego <b>invitas</b> a los que califican a una entrevista o contextual inquiry.</p></div>
+    </div>
+    <table class="tbl r" style="--d:.3s">
+      <thead><tr><th>Tipo de participante</th><th>Pago aprox.</th><th>Uso típico</th></tr></thead>
+      <tbody>
+        <tr><td><b>Cualquier persona</b></td><td>$15–20 / hr</td><td>Click test, card sort, encuesta (público amplio, plataformas online)</td></tr>
+        <tr><td><b>Cliente típico</b></td><td>$50–125 / hr</td><td>Usability study, entrevista, diary study</td></tr>
+        <tr><td><b>Profesional especializado</b></td><td>$200–500 / hr</td><td>Usability study con perfiles expertos</td></tr>
+      </tbody>
+    </table>
+    <div class="note r" style="--d:.34s">Cifras de referencia del mercado (USD); varían por país. Lo importante: reclutar al perfil correcto compensa el costo.</div>
+    <div class="btnrow r" style="--d:.38s"><button type="button" class="btn prime" data-goto="s-etica">Antes de entrevistar →</button></div>
+  </div>
+</section>
+
+<!-- 15 · ÉTICA · CONSENTIMIENTO -->
+<section class="slide" id="s-etica">
+  <div class="sin">
+    <span class="numtag r">06 ·</span>
+    <div class="eyebrow r" style="--d:.06s">Cuida a la persona</div>
+    <h2 class="title r" style="--d:.12s">Consentimiento y confidencialidad</h2>
+    <p class="sub r" style="--d:.16s">Antes de cualquier sesión, protege a quien participa (y a ti). Un <b>formato de confidencialidad</b> breve, revisado y firmado, deja todo claro.</p>
+    <div class="g3 r" style="--d:.24s">
+      <div class="card top" style="--c:var(--blue-soft)"><div class="ic">🎥</div><h4>Por qué grabamos</h4><p>Para tomar menos notas y concentrarte en la conversación, y poder volver a ella después. Siempre con permiso.</p></div>
+      <div class="card top" style="--c:var(--blue-soft)"><div class="ic">🔒</div><h4>Privacidad</h4><p>No se divulga información confidencial sin permiso. La persona puede no responder algo o detenerse cuando quiera.</p></div>
+      <div class="card top" style="--c:var(--blue-soft)"><div class="ic">✍️</div><h4>Voluntario</h4><p>Participar es voluntario. Explica el formato, resuelve dudas, pide la firma y ofrece una copia.</p></div>
+    </div>
+    <div class="callout r" style="--d:.3s"><b>Recuerda:</b> la gente te está regalando su tiempo y su honestidad. Trátalos con respeto y la calidad de lo que te cuenten subirá.</div>
+    <div class="btnrow r" style="--d:.36s"><button type="button" class="btn prime" data-goto="s-entrevista">Cómo conducir la entrevista →</button></div>
+  </div>
+</section>
+
+<!-- 16 · ANATOMÍA DE LA ENTREVISTA · CURVA -->
+<section class="slide" id="s-entrevista">
+  <div class="sin">
+    <span class="numtag r">07</span>
+    <div class="eyebrow r" style="--d:.06s">La conversación</div>
+    <h2 class="title r" style="--d:.12s">Anatomía de una entrevista</h2>
+    <p class="sub r" style="--d:.16s">Una buena entrevista tiene forma de curva: se abre con calma, sube en profundidad en la parte central y baja suavemente al cierre.</p>
+    <div class="curvewrap r" style="--d:.24s">
+      <svg viewBox="0 0 900 300" role="img" aria-label="Curva de profundidad de una entrevista a lo largo del tiempo">
+        <defs><linearGradient id="cv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e52c8" stop-opacity=".55"/><stop offset="1" stop-color="#1e52c8" stop-opacity="0"/></linearGradient></defs>
+        <line x1="60" y1="250" x2="860" y2="250" stroke="#4e8fe6" stroke-width="2"/>
+        <line x1="60" y1="250" x2="60" y2="40" stroke="#4e8fe6" stroke-width="2"/>
+        <text x="30" y="150" fill="#9cc1f2" font-family="Archivo" font-size="12" font-weight="800" transform="rotate(-90 30 150)">Profundidad</text>
+        <path d="M60 250 C 230 250 270 70 450 70 C 630 70 670 250 860 250 L 860 250 L 60 250 Z" fill="url(#cv)"/>
+        <path d="M60 250 C 230 250 270 70 450 70 C 630 70 670 250 860 250" fill="none" stroke="#9cc1f2" stroke-width="2.5"/>
+        <text x="150" y="275" fill="#a9bbd6" font-family="Archivo" font-size="12" font-style="italic">INTRO</text>
+        <text x="420" y="275" fill="#a9bbd6" font-family="Archivo" font-size="12" font-style="italic">PARTE PRINCIPAL</text>
+        <text x="730" y="275" fill="#a9bbd6" font-family="Archivo" font-size="12" font-style="italic">CIERRE</text>
+        <circle cx="130" cy="235" r="5" fill="#d7e64b"/><text x="120" y="222" fill="#f4f8ff" font-family="Overpass" font-size="12" font-weight="600">Preséntate</text>
+        <circle cx="250" cy="170" r="5" fill="#d7e64b"/><text x="200" y="157" fill="#f4f8ff" font-family="Overpass" font-size="12" font-weight="600">Proyecto + legal</text>
+        <circle cx="360" cy="95" r="5" fill="#d7e64b"/><text x="300" y="82" fill="#f4f8ff" font-family="Overpass" font-size="12" font-weight="600">Genera confianza</text>
+        <circle cx="450" cy="70" r="5" fill="#d7e64b"/><text x="405" y="55" fill="#f4f8ff" font-family="Overpass" font-size="12" font-weight="600">Tus preguntas</text>
+        <circle cx="560" cy="110" r="5" fill="#d7e64b"/><text x="540" y="97" fill="#f4f8ff" font-family="Overpass" font-size="12" font-weight="600">Pregunta “por qué”</text>
+        <circle cx="670" cy="185" r="5" fill="#d7e64b"/><text x="640" y="172" fill="#f4f8ff" font-family="Overpass" font-size="12" font-weight="600">Deja que narre</text>
+        <circle cx="790" cy="238" r="5" fill="#d7e64b"/><text x="720" y="225" fill="#f4f8ff" font-family="Overpass" font-size="12" font-weight="600">Agradece y cierra</text>
+      </svg>
+    </div>
+    <div class="btnrow r" style="--d:.32s"><button type="button" class="btn prime" data-goto="s-entrevista-guia">La guía por partes →</button></div>
+  </div>
+</section>
+
+<!-- 17 · GUÍA DE ENTREVISTA · INTRO/MEDIO/OUTRO -->
+<section class="slide" id="s-entrevista-guia">
+  <div class="sin">
+    <span class="numtag r">07 ·</span>
+    <div class="eyebrow r" style="--d:.06s">Tu guion flexible</div>
+    <h2 class="title r" style="--d:.12s">Intro · Parte media · Cierre</h2>
+    <p class="sub r" style="--d:.16s">Una guía, no un cuestionario rígido: deja fluir la conversación y salta preguntas que no encajen.</p>
+    <div class="g3 r" style="--d:.24s">
+      <div class="card top" style="--c:var(--blue-soft)"><div class="kk" style="--c:var(--blue-soft)">Intro</div><h4>Abrir con calma</h4><p>Preséntate y explica el problema que exploras. Logística: duración, compensación, grabación. Revisa y firma el formato.<br><br><em>“Es una charla casual, no hay respuestas correctas ni incorrectas.”</em></p></div>
+      <div class="card top" style="--c:var(--lime)"><div class="kk" style="--c:var(--lime)">Parte media</div><h4>Profundizar</h4><p>Agrupa las preguntas por tema. Pregunta mucho <b>“por qué”</b> e invita a <b>contar historias</b> de momentos reales.<br><br><em>Es guía: deja que la conversación fluya.</em></p></div>
+      <div class="card top" style="--c:var(--warn)"><div class="kk" style="--c:var(--warn)">Cierre</div><h4>Agradecer</h4><p>“¿Hay algo más que quieras compartir? ¿Algo que no te pregunté y sería útil?”<br><br><em>“Gracias por tu tiempo, tus comentarios fueron muy útiles para la investigación.”</em></p></div>
+    </div>
+    <div class="callout r" style="--d:.3s"><b>Dos reglas de oro:</b> pregunta por <b>comportamiento pasado</b> (“cuéntame la última vez que…”) en vez de hipótesis, y <b>escucha más de lo que hablas</b> — el silencio hace que la gente profundice.</div>
+    <div class="btnrow r" style="--d:.36s"><button type="button" class="btn prime" data-goto="s-ejemplo-preguntas">Ejemplo de preguntas →</button></div>
+  </div>
+</section>
+
+<!-- 18 · EJEMPLO DE PREGUNTAS -->
+<section class="slide" id="s-ejemplo-preguntas">
+  <div class="sin">
+    <span class="numtag r">07 ·</span>
+    <div class="eyebrow r" style="--d:.06s">Caso real · co-living</div>
+    <h2 class="title r" style="--d:.12s">Cómo se ve un set de preguntas</h2>
+    <p class="sub r" style="--d:.16s">De un estudio sobre vivir en espacios de co-living: <b>12 personas, 15 min c/u</b>, con los últimos 5 min para probar un prototipo. Entrevista contextual, estilo guerrilla. Fíjate cómo todas invitan a narrar:</p>
+    <div class="card r" style="--d:.24s;margin-top:16px">
+      <div class="obj"><span class="mk">·</span><div>¿Por qué decidiste vivir en un co-living?</div></div>
+      <div class="obj"><span class="mk">·</span><div>¿Qué es lo que más y lo que menos te gusta de vivir aquí?</div></div>
+      <div class="obj"><span class="mk">·</span><div>¿Cuándo fue la última vez que conociste a alguien aquí? ¿Cómo pasó?</div></div>
+      <div class="obj"><span class="mk">·</span><div>¿Cuál fue tu evento de comunidad favorito?</div></div>
+      <div class="obj"><span class="mk">·</span><div>¿Cómo conoces gente normalmente?</div></div>
+      <div class="obj"><span class="mk">·</span><div>¿Con qué tipo de personas intentas conectar y por qué?</div></div>
+      <div class="obj"><span class="mk">·</span><div>¿A qué te dedicas y qué tan importante es eso para ti?</div></div>
+    </div>
+    <div class="callout r" style="--d:.32s"><b>Patrón:</b> abiertas, sobre experiencias concretas, sin sí/no. Cada respuesta abre la puerta a un “¿por qué?” o “cuéntame más”.</div>
+    <div class="btnrow r" style="--d:.38s"><button type="button" class="btn prime" data-goto="s-sintetizar">Sintetizar →</button></div>
+  </div>
+</section>
+
+<!-- 19 · SINTETIZAR -->
+<section class="slide" id="s-sintetizar">
+  <div class="sin">
+    <span class="numtag r">08</span>
+    <div class="eyebrow r" style="--d:.06s">De datos a decisiones</div>
+    <h2 class="title r" style="--d:.12s">Sintetizar los hallazgos</h2>
+    <p class="sub r" style="--d:.16s">Terminar las entrevistas no es terminar la investigación. La síntesis convierte montones de notas en algo que el equipo pueda <b>usar para diseñar</b>.</p>
+    <div class="steps r" style="--d:.24s" style2="">
+      <div class="stepc" style="--c:var(--blue-soft)"><div class="n">A</div><h4>Vaciar</h4><p>Pasar lo dicho a notas / citas, una idea por nota.</p></div>
+      <div class="stepc" style="--c:var(--blue-soft)"><div class="n">B</div><h4>Agrupar</h4><p>Affinity mapping: juntar lo que se parece en temas.</p></div>
+      <div class="stepc" style="--c:var(--lime)"><div class="n">C</div><h4>Persona</h4><p>Un arquetipo del usuario con metas, dolores y frustraciones.</p></div>
+      <div class="stepc" style="--c:var(--lime)"><div class="n">D</div><h4>Journey map</h4><p>Su recorrido por fases, con lo que hace, dice, piensa y siente.</p></div>
+      <div class="stepc" style="--c:var(--warn)"><div class="n">E</div><h4>Oportunidades</h4><p>Dónde duele el journey = dónde hay algo que diseñar.</p></div>
+    </div>
+    <div class="banner r" style="--d:.3s">🛠️ <div>Los dos entregables clásicos son la <b>persona</b> y el <b>user journey map</b>. Los vemos en las dos siguientes pantallas, y luego los construyes con tus datos en la herramienta.</div></div>
+    <div class="btnrow r" style="--d:.36s"><button type="button" class="btn prime" data-goto="s-persona">La persona →</button></div>
+  </div>
+</section>
+
+<!-- 20 · PERSONA -->
+<section class="slide" id="s-persona">
+  <div class="sin">
+    <span class="numtag r">08 ·</span>
+    <div class="eyebrow r" style="--d:.06s">Entregable 1</div>
+    <h2 class="title r" style="--d:.12s">La user persona</h2>
+    <p class="sub r" style="--d:.16s">Un arquetipo — no una persona inventada al azar, sino un resumen de los patrones reales que escuchaste. Le pone cara al usuario para que el equipo diseñe <b>para alguien concreto</b>.</p>
+    <div class="persona r" style="--d:.24s">
+      <div class="av"><svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="16" fill="#0a1a33" stroke="#9cc1f2" stroke-width="1.5"/><circle cx="24" cy="24" r="10" fill="none" stroke="#4e8fe6" stroke-width="1.5"/><path d="M18 22a6 6 0 0112 0" stroke="#d7e64b" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+      <div>
+        <h3>Henry Smith · 36 · “El comprador impulsivo”</h3>
+        <div class="meta">Estratega en consultoría · Londres · poco tiempo libre</div>
+        <div class="desc">Compra mucho online porque no tiene tiempo. <b style="color:var(--white)">Cita:</b> “Compro por impulso si me gusta el empaque o cómo está presentado.” <b style="color:var(--white)">Frustraciones:</b> filtros malos, costos de envío poco claros, colores imprecisos. <b style="color:var(--white)">Metas:</b> encontrar lo correcto rápido, checkout ágil, que la talla y el color le queden.</div>
+      </div>
+    </div>
+    <div class="callout r" style="--d:.3s"><b>Qué lleva una persona:</b> datos básicos, una cita textual, motivaciones, frustraciones, metas, nivel tech y lealtad de marca. Todo sale de la investigación — nada se inventa.</div>
+    <div class="btnrow r" style="--d:.36s"><button type="button" class="btn prime" data-goto="s-journey">El journey map →</button></div>
+  </div>
+</section>
+
+<!-- 21 · JOURNEY MAP -->
+<section class="slide" id="s-journey">
+  <div class="sin">
+    <span class="numtag r">08 ·</span>
+    <div class="eyebrow r" style="--d:.06s">Entregable 2</div>
+    <h2 class="title r" style="--d:.12s">El user journey map</h2>
+    <p class="sub r" style="--d:.16s">El recorrido de la persona por <b>fases</b>, y en cada una: qué <b>hace</b>, qué <b>dice</b>, qué <b>piensa/siente</b> (la curva emocional) y qué <b>oportunidades</b> de diseño aparecen. Donde la emoción baja, ahí hay algo que mejorar.</p>
+    <div class="curvewrap r" style="--d:.24s">
+      <svg viewBox="0 0 900 260" role="img" aria-label="Curva emocional a lo largo de las fases del journey">
+        <line x1="60" y1="130" x2="860" y2="130" stroke="rgba(156,193,242,.25)" stroke-width="1" stroke-dasharray="4 6"/>
+        <polyline points="100,70 230,95 360,120 490,100 620,175 750,150 820,120" fill="none" stroke="#d7e64b" stroke-width="2.5"/>
+        <g font-family="Archivo" font-size="11" font-weight="800" fill="#9cc1f2" text-anchor="middle">
+          <text x="100" y="235">Motivación</text><text x="230" y="235">Búsqueda</text><text x="360" y="235">Evaluación</text><text x="490" y="235">Pago</text><text x="620" y="235">Prueba en casa</text><text x="750" y="235">Devolución</text>
+        </g>
+        <g font-size="16" text-anchor="middle">
+          <text x="100" y="60">😍</text><text x="230" y="85">🙂</text><text x="360" y="110">😐</text><text x="490" y="90">🙂</text><text x="620" y="165">😟</text><text x="750" y="140">😕</text>
+        </g>
+      </svg>
+    </div>
+    <table class="tbl r" style="--d:.3s">
+      <thead><tr><th>Carril</th><th>Qué captura</th></tr></thead>
+      <tbody>
+        <tr><td><b>Doing</b></td><td>Las acciones de la persona en cada fase</td></tr>
+        <tr><td><b>Saying</b></td><td>Citas textuales de lo que dijo</td></tr>
+        <tr><td><b>Thinking / Feeling</b></td><td>La emoción (😍 🙂 😐 😟 😭) — forma la curva</td></tr>
+        <tr><td><b>Opportunities</b></td><td>Dónde intervenir: los valles de la curva</td></tr>
+      </tbody>
+    </table>
+    <div class="btnrow r" style="--d:.36s"><button type="button" class="btn prime" data-goto="s-cierre">Cerrar y practicar →</button></div>
+  </div>
+</section>
+
+<!-- 22 · CIERRE -->
+<section class="slide" id="s-cierre">
+  <div class="rings"><span style="width:620px;height:620px;top:-120px;left:-160px"></span></div>
+  <div class="sin closing" style="position:relative;z-index:1">
+    <div class="eyebrow r" style="justify-content:center">Lo esencial</div>
+    <h2 class="title r" style="--d:.1s">De suponer a <em>saber</em></h2>
+    <p class="sub r" style="--d:.16s;margin:0 auto 6px">Investigar antes de construir evita rehacer. Lo cuali da el <b>por qué</b>, lo cuanti el <b>cuánto</b>; planeas con un research plan, eliges bien a quién preguntar, conduces con empatía y sintetizas en persona + journey map.</p>
+    <div class="linkcards r" style="--d:.24s">
+      <a href="#" data-goto="s-plan"><b>📄 Research plan</b><span>Repasa los 5 pasos y el documento.</span></a>
+      <a href="empatia.html"><b>🧠 Mapa de empatía</b><span>Pasa de la escucha a una necesidad.</span></a>
+      <a href="aterrizar.html"><b>🧭 Aterrizar el reto</b><span>Convierte el insight en un problema potente.</span></a>
+      <a href="index.html"><b>🏠 HCD Kit</b><span>Todas las herramientas del kit.</span></a>
+    </div>
+    <div class="banner r" style="--d:.3s;max-width:760px;margin-left:auto;margin-right:auto;text-align:left">🛠️ <div>¿Listo para hacerlo con datos reales? Abre la herramienta <b>Entrevistas &amp; Journey Map</b>: vacías cada entrevista y la plataforma arma el recorrido del usuario con su curva emocional.</div></div>
+    <div class="btnrow r" style="--d:.36s;justify-content:center">
+      <a class="btn prime" href="entrevistas.html">Abrir la herramienta de entrevistas →</a>
+      <button type="button" class="btn" data-goto="portada">↑ Volver al inicio</button>
+    </div>
+    <p class="note r" style="--d:.42s">Lección del HCD Kit · basada en fundamentos de investigación de usuarios (UX research) y en las 10 heurísticas de Jakob Nielsen.</p>
+  </div>
+</section>
+
+</div>
+
+<div class="hud">
+  <button id="prev" aria-label="Anterior"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <span class="counter"><b id="cur">01</b> / <span id="total">22</span></span>
+  <button id="next" aria-label="Siguiente"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button id="fs" aria-label="Pantalla completa"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 9V5a1 1 0 011-1h4M20 9V5a1 1 0 00-1-1h-4M4 15v4a1 1 0 001 1h4M20 15v4a1 1 0 01-1 1h-4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</div>
+<div class="hint-key" id="keyhint"><kbd>←</kbd><kbd>→</kbd> navega · <kbd>F</kbd> pantalla completa</div>
+
+<script>
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var N = slides.length, i = 0;
+  var prog = document.getElementById('prog'), cur = document.getElementById('cur');
+  var prevB = document.getElementById('prev'), nextB = document.getElementById('next');
+  var tchips = Array.prototype.slice.call(document.querySelectorAll('.tchip'));
+  document.getElementById('total').textContent = String(N).padStart(2,'0');
+  function pad(n){return String(n+1).padStart(2,'0')}
+  /* qué chip se ilumina en cada slide */
+  var CHIP = {
+    'portada':'portada','s-objetivos':'portada',
+    's-porque':'s-porque','s-adopcion':'s-porque',
+    's-tipos':'s-tipos',
+    's-metodos':'s-metodos','s-metodos-cuali':'s-metodos','s-metodos-cuanti':'s-metodos','s-usability':'s-metodos',
+    's-heuristicas':'s-heuristicas',
+    's-punto-partida':'s-plan','s-plan':'s-plan','s-research-plan':'s-plan',
+    's-participantes':'s-participantes','s-etica':'s-participantes',
+    's-entrevista':'s-entrevista','s-entrevista-guia':'s-entrevista','s-ejemplo-preguntas':'s-entrevista',
+    's-sintetizar':'s-sintetizar','s-persona':'s-sintetizar','s-journey':'s-sintetizar','s-cierre':'s-sintetizar'
+  };
+  function idxOf(id){ for(var q=0;q<N;q++) if(slides[q].id===id) return q; return -1; }
+  function go(n){
+    n = Math.max(0, Math.min(N-1, n));
+    if(n===i && slides[i].classList.contains('active')) return;
+    slides[i].classList.remove('active');
+    i = n;
+    slides[i].classList.add('active');
+    slides[i].scrollTop = 0;
+    prog.style.width = ((i)/(N-1)*100)+'%';
+    cur.textContent = pad(i);
+    prevB.disabled = i===0; nextB.disabled = i===N-1;
+    var c = CHIP[slides[i].id]||'';
+    tchips.forEach(function(ch){ ch.classList.toggle('on', ch.getAttribute('data-goto')===c); });
+  }
+  function next(){go(i+1)} function prev(){go(i-1)}
+  nextB.addEventListener('click', next);
+  prevB.addEventListener('click', prev);
+  document.addEventListener('click', function(e){
+    var g = e.target.closest('[data-goto]'); if(!g) return;
+    e.preventDefault(); var t = idxOf(g.getAttribute('data-goto')); if(t>=0) go(t); g.blur();
+  });
+  var kh = document.getElementById('keyhint');
+  document.addEventListener('keydown', function(e){
+    var typing = e.target && (e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA');
+    if(typing) return;
+    if(e.key==='ArrowRight'||e.key==='PageDown'||(e.key===' '&&!e.shiftKey)){e.preventDefault();next();kh.classList.add('gone')}
+    else if(e.key==='ArrowLeft'||e.key==='PageUp'||(e.key===' '&&e.shiftKey)){e.preventDefault();prev();kh.classList.add('gone')}
+    else if(e.key==='Home'){go(0)} else if(e.key==='End'){go(N-1)}
+    else if(e.key==='f'||e.key==='F'){toggleFs()}
+  });
+  var tx=0, ty=0;
+  document.getElementById('deck').addEventListener('touchstart',function(e){tx=e.changedTouches[0].clientX;ty=e.changedTouches[0].clientY},{passive:true});
+  document.getElementById('deck').addEventListener('touchend',function(e){
+    var dx=e.changedTouches[0].clientX-tx, dy=e.changedTouches[0].clientY-ty;
+    if(Math.abs(dx)>60 && Math.abs(dx)>Math.abs(dy)){ dx<0?next():prev(); kh.classList.add('gone'); }
+  },{passive:true});
+  function toggleFs(){
+    if(!document.fullscreenElement){ (document.documentElement.requestFullscreen||function(){}).call(document.documentElement); }
+    else { (document.exitFullscreen||function(){}).call(document); }
+  }
+  document.getElementById('fs').addEventListener('click', toggleFs);
+  go(0);
+</script>
+</body>
+</html>
