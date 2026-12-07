@@ -27,7 +27,8 @@ var DEFAULT_ROOM = 'proyecto-demo';
 var TAB = {
   leeme: '0 · LEEME', aterrizar: '1 · Aterrizar', empatia: '2 · Empatía',
   cedulas: '3 · Riesgo · Cédulas', eventos: '4 · Riesgo · Eventos',
-  autorreportes: '5 · Riesgo · Autorreportes', insumos: '6 · Insumos requerimientos'
+  autorreportes: '5 · Riesgo · Autorreportes', insumos: '6 · Insumos requerimientos',
+  entrevistas: '7 · Entrevistas · Journey'
 };
 
 /* ============================ API WEB ============================ */
@@ -260,6 +261,7 @@ function fmtDate_(d) {
   try { return Utilities.formatDate(new Date(d), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm'); } catch (_) { return String(d); }
 }
 function n2_(x) { return (x == null || x === '' || isNaN(x)) ? '' : Math.round(Number(x) * 100) / 100; }
+function emojiFor_(v) { var r = Math.round(Number(v) || 0); return ['—', '😭', '😟', '😐', '🙂', '😍'][r] || '😐'; }
 function gpBand_(gp) { if (gp === '' || gp == null) return ''; return gp > 200 ? 'Corrección inmediata (GP > 200)' : (gp > 85 ? 'Actuación urgente (85 < GP ≤ 200)' : 'Eliminar sin demora (GP ≤ 85)'); }
 function grBand_(gr) { if (gr === '' || gr == null) return ''; return gr >= 1 ? 'Excede el límite' : (gr >= 0.5 ? 'Vigilar (≥ 0.5)' : 'Dentro del límite'); }
 function sevFromC_(c) { return c >= 15 ? 'Grave' : (c >= 5 ? 'Moderada' : 'Leve'); }
@@ -536,6 +538,59 @@ function buildViews_(room) {
     { title: 'Cada fila es materia prima de una sección del documento. La columna “Fuente” justifica de dónde salió la decisión.', header: ['Sección del documento', 'Insumo', 'Valor (lo que escribió el equipo)', 'Fuente'], rows: ins }
   ], [160, 260, 560, 220]);
 
+  /* ---------- 7 · Entrevistas · Journey ---------- */
+  var interviews = [];
+  all.forEach(function (r) {
+    if (String(r[2]) !== 'entrevistas') return;
+    if (String(r[4]) !== 'entrevista' || !r[3]) return;   // registros de entrevista (zone='entrevista')
+    var o = json_(r[7]); if (!o) return;
+    o._author = String(r[5] || ''); interviews.push(o);
+  });
+  var entKv = {};
+  all.forEach(function (r) { if (String(r[2]) === 'entrevistas' && r[6]) entKv[String(r[6])] = (r[7] == null ? '' : String(r[7])); });
+  var jPhases = json_(entKv['phases'] || '') || ['Motivación', 'Búsqueda', 'Evaluación', 'Pago', 'Prueba en casa', 'Devolución'];
+  var researchQ = entKv['researchQ'] || '(sin definir)';
+  /* promedio emocional + hace/dice por fase */
+  var jAgg = jPhases.map(function (p) {
+    var sum = 0, cnt = 0, doings = [], sayings = [];
+    interviews.forEach(function (iv) {
+      (iv.phases || []).forEach(function (f) {
+        if (f.phase !== p) return;
+        if (f.feeling) { sum += Number(f.feeling) || 0; cnt++; }
+        if (f.doing) doings.push(f.doing);
+        if (f.saying) sayings.push(f.saying);
+      });
+    });
+    return { phase: p, avg: cnt ? sum / cnt : 0, cnt: cnt, doings: doings, sayings: sayings };
+  });
+  /* oportunidades = tercio de fases con emoción más baja */
+  var scored = jAgg.filter(function (d) { return d.cnt; }).slice().sort(function (a, b) { return a.avg - b.avg; });
+  var lowSet = {}; scored.slice(0, Math.max(1, Math.ceil(scored.length / 3))).forEach(function (d) { lowSet[d.phase] = 1; });
+  var jHeadRow = ['Carril'].concat(jPhases);
+  var rEmocion = ['Emoción'].concat(jAgg.map(function (d) { return d.cnt ? (emojiFor_(d.avg) + '  (' + n2_(d.avg) + '/5 · ' + d.cnt + ')') : '—'; }));
+  var rHace = ['Hace'].concat(jAgg.map(function (d) { return d.doings.join('\n') || '—'; }));
+  var rDice = ['Dice'].concat(jAgg.map(function (d) { return d.sayings.map(function (t) { return '“' + t + '”'; }).join('\n') || '—'; }));
+  var rOpp = ['Oportunidad'].concat(jAgg.map(function (d) { return (lowSet[d.phase] && d.cnt) ? '⬇ punto bajo — priorizar' : ''; }));
+  /* listado crudo de entrevistas */
+  var ivRows = interviews.map(function (iv) {
+    var emos = (iv.phases || []).filter(function (f) { return f.feeling; }).map(function (f) { return f.phase + ' ' + emojiFor_(f.feeling); }).join(' · ');
+    return [iv.participant || '(sin nombre)', iv.segment || '', iv.type === 'eval' ? 'Evaluativa' : 'Generativa', iv.quote || '', iv.opp || '', emos, iv._author || ''];
+  });
+  /* persona sintetizada (claves kv) */
+  var personaRows = [
+    ['Nombre / perfil', entKv['persona_name'] || '(sin definir)'],
+    ['Cita', entKv['persona_quote'] || '(sin definir)'],
+    ['Metas', entKv['persona_goals'] || '(sin definir)'],
+    ['Frustraciones / dolores', entKv['persona_pains'] || '(sin definir)']
+  ];
+  writeTab_(TAB.entrevistas, '#4e8fe6', [
+    { title: 'Investigación de usuarios · Entrevistas y Journey Map · ' + updated },
+    { title: 'Pregunta / foco de la investigación', header: ['Campo', 'Valor'], rows: [['Pregunta', researchQ], ['Entrevistas registradas', String(interviews.length)]] },
+    { title: 'User journey map (promedio emocional del equipo por fase · ⬇ = punto bajo)', header: jHeadRow, rows: [rEmocion, rHace, rDice, rOpp] },
+    { title: 'Persona del equipo (sintetizada en la herramienta)', header: ['Campo', 'Valor'], rows: personaRows },
+    { title: 'Todas las entrevistas (crudas)', header: ['Participante', 'Segmento', 'Tipo', 'Cita', 'Oportunidades / notas', 'Emoción por fase', 'Vació'], rows: ivRows.length ? ivRows : [['(sin entrevistas)', '', '', '', '', '', '']] }
+  ], [150].concat(jPhases.map(function () { return 180; })));
+
   /* ---------- 0 · LEEME ---------- */
   writeTab_(TAB.leeme, '#f4f8ff', [
     { title: 'HCD Kit · Cómo leer esta hoja · ' + updated },
@@ -546,23 +601,25 @@ function buildViews_(room) {
       [TAB.eventos, 'Eventos registrados en el panel con GP, GR, matriz y control', 'un evento'],
       [TAB.autorreportes, 'Cédula 3: autorreportes diarios comparados contra la línea base de cada persona', 'un autorreporte'],
       [TAB.insumos, 'Materia prima para la hoja de requerimientos y para justificar decisiones ante mentores', 'un insumo, con su fuente'],
+      [TAB.entrevistas, 'Investigación de usuarios: entrevistas vaciadas y el user journey map (emoción promedio, hace/dice y oportunidades por fase) + la persona', 'una entrevista (en la tabla cruda) o una fase del journey'],
       [SHEET_NAME, 'Almacén crudo que usan las páginas (no se ve bonito a propósito)', 'un campo de un formulario, una nota o un registro']
     ] },
     { title: 'Reglas', rows: [
-      ['Las pestañas 0 a 6 se reconstruyen solas cada vez que alguien escribe (como máximo cada 20 s), al abrir la hoja o desde el menú HCD Kit › Actualizar pestañas legibles.'],
-      ['No editen las pestañas 0 a 6 a mano: se sobrescriben. Para cambiar algo, háganlo desde las páginas (aterrizar.html, empatia.html, riesgo.html).'],
+      ['Las pestañas 0 a 7 se reconstruyen solas cada vez que alguien escribe (como máximo cada 20 s), al abrir la hoja o desde el menú HCD Kit › Actualizar pestañas legibles.'],
+      ['No editen las pestañas 0 a 7 a mano: se sobrescriben. Para cambiar algo, háganlo desde las páginas (aterrizar.html, empatia.html, riesgo.html, entrevistas.html).'],
       ['No borren ni renombren la pestaña “Datos”: es donde viven los datos de verdad.']
     ] },
     { title: 'Diccionario de la pestaña “Datos”', header: ['Columna o clave', 'Significado'], rows: [
       ['ts', 'Fecha y hora de la última escritura'], ['room', 'Equipo (por defecto proyecto-demo; cámbialo en sync.js y en Code.gs)'], ['tool', 'Herramienta: aterrizar, empatia, riesgo_cedulas o riesgo'],
-      ['id · zone · votes', 'Solo para notas de empatía y registros de riesgo (eventos y autorreportes)'], ['author', 'Quién escribió (el nombre de la barra de conexión)'],
+      ['id · zone · votes', 'Solo para notas de empatía, registros de riesgo (eventos y autorreportes) y entrevistas (zone=entrevista)'], ['author', 'Quién escribió (el nombre de la barra de conexión)'],
       ['key · value', 'Un campo y su valor. Una fila por campo: cada cambio actualiza la misma fila'],
       ['pov · escenario', 'Empatía: la necesidad (POV) y el escenario que se empatizó'],
       ['c_* · ds_*', 'Aterrizar: recuadro del canvas y si es Dato (D) o Supuesto (S)'], ['hmw_* · ar1/2/3_*', 'Aterrizar: pregunta “¿Cómo podríamos…?” y sus 3 casillas de autorrevisión'],
       ['m1_* · m2_* · elegida', 'Aterrizar: matriz de elección (dato NASA, prototipo en 1 día) y la pregunta elegida'],
       ['r1_* · co_* · r3* · final_*', 'Aterrizar: rondas 1, 2 y 3 de ideación y la idea finalista'],
       ['c1_* · c2_* · c4_* · equipo', 'Riesgo: cédula 1 (peligros), cédula 2 (probabilidad, severidad, prioridades) y cédula 4 (lienzo)'],
-      ['riesgo / evento · autorreporte', 'Riesgo: un registro completo guardado como JSON en “value”; aquí se despliega en columnas']
+      ['riesgo / evento · autorreporte', 'Riesgo: un registro completo guardado como JSON en “value”; aquí se despliega en columnas'],
+      ['entrevistas · phases · persona_*', 'Investigación: cada entrevista es un registro JSON (zone=entrevista) con sus fases; phases guarda las fases del journey y persona_* la persona sintetizada']
     ] }
   ], [240, 560, 320]);
   orderTabs_(ss);
@@ -607,7 +664,7 @@ function writeTab_(name, color, blocks, widths) {
 }
 
 function orderTabs_(ss) {
-  var names = [TAB.leeme, TAB.aterrizar, TAB.empatia, TAB.cedulas, TAB.eventos, TAB.autorreportes, TAB.insumos, SHEET_NAME];
+  var names = [TAB.leeme, TAB.aterrizar, TAB.empatia, TAB.cedulas, TAB.eventos, TAB.autorreportes, TAB.insumos, TAB.entrevistas, SHEET_NAME];
   names.forEach(function (n, i) {
     var s = ss.getSheetByName(n);
     if (s) { try { ss.setActiveSheet(s); ss.moveActiveSheet(i + 1); } catch (_) {} }

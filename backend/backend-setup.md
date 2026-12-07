@@ -1,8 +1,8 @@
 # Backend en Google Sheets (v2)
 
-Las páginas **aterrizar.html**, **empatia.html** y **riesgo.html** guardan todo en un
-Google Sheet a través de una app web de Apps Script. **insights.html** lee esas mismas
-bases para armar la presentación de insights y el borrador de requerimientos.
+Las páginas **aterrizar.html**, **empatia.html**, **riesgo.html** y **entrevistas.html**
+guardan todo en un Google Sheet a través de una app web de Apps Script. **insights.html**
+lee esas mismas bases para armar la presentación de insights y el borrador de requerimientos.
 
 > **Este machote nace sin backend a propósito.** `sync.js` trae `HARDCODED_ENDPOINT = ""`
 > y `DEFAULT_ROOM = "proyecto-demo"`. Para cada proyecto nuevo creas **tu propio** Sheet y
@@ -24,12 +24,15 @@ automáticamente. Todos deben usar el mismo nombre de equipo (el `DEFAULT_ROOM` 
 | **4 · Riesgo · Eventos** | Eventos del panel con escalera, C·E·P, GP, GR, matriz y control | un evento |
 | **5 · Riesgo · Autorreportes** | Cédula 3 con suma, línea base previa y señal | un autorreporte |
 | **6 · Insumos requerimientos** | Materia prima de cada sección de la hoja de requerimientos, con su fuente | un insumo |
+| **7 · Entrevistas · Journey** | Investigación de usuarios: entrevistas vaciadas y el user journey map (emoción promedio, hace/dice y oportunidades por fase) + la persona | una entrevista, o una fase del journey |
 | **Datos** | Almacén crudo que usan las páginas | un campo, una nota o un registro |
 
-- Las pestañas **0 a 6 se reconstruyen solas**: cada vez que alguien escribe (máximo cada
-  20 s), al abrir la hoja, desde el menú **ORBITAL › Actualizar pestañas legibles** y cada
+- Las pestañas **0 a 7 se reconstruyen solas**: cada vez que alguien escribe (máximo cada
+  20 s), al abrir la hoja, desde el menú **HCD Kit › Actualizar pestañas legibles** y cada
   vez que se abre **insights.html**.
-- **No editen las pestañas 0 a 6 a mano** (se sobrescriben). Editen desde las páginas.
+- **No editen las pestañas 0 a 7 a mano** (se sobrescriben). Editen desde las páginas.
+- La pestaña **7 · Entrevistas · Journey** es nueva (dic 2026): si ya tenías el Sheet
+  creado, **actualiza el código del script** (sección siguiente) para que aparezca.
 - **No borren ni renombren “Datos”.**
 
 ## Instalación desde cero (el camino normal para un proyecto nuevo)
